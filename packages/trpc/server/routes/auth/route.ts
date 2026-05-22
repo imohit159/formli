@@ -1,6 +1,10 @@
 import { z, zodUndefinedModel } from "../../schema";
 import { userService } from "../../services";
-import { createUserWithEmailAndPasswordInputSchema, createUserWithEmailAndPasswordOutputSchema, getAuthenticationMethodOutputSchema } from "@repo/services/user/model";
+import {
+  createUserWithEmailAndPasswordInputSchema,
+  createUserWithEmailAndPasswordOutputSchema,
+  getAuthenticationMethodOutputSchema,
+} from "@repo/services/user/model";
 import { publicProcedure, router } from "../../trpc";
 import { generatePath } from "../../utils/path-generator";
 
@@ -17,13 +21,19 @@ export const authRouter = router({
       return supportedMethods;
     }),
 
-  createUserWithEmailAndPasswordProcedure: publicProcedure
-    .meta({ openapi: { method: "POST", path: getPath("/create-with-email-and-password"), tags: TAGS } })
+  createUserWithEmailAndPassword: publicProcedure
+    .meta({
+      openapi: { method: "POST", path: getPath("/create-with-email-and-password"), tags: TAGS },
+    })
     .input(createUserWithEmailAndPasswordInputSchema)
     .output(createUserWithEmailAndPasswordOutputSchema)
     .mutation(async ({ input }) => {
       const { fullName, email, password } = input;
-      const { id } = await userService.createUserWithEmailAndPassword({ fullName, email, password })
+      const { id } = await userService.createUserWithEmailAndPassword({
+        fullName,
+        email,
+        password,
+      });
       return { id };
-    })
+    }),
 });

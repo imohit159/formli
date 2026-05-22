@@ -9,6 +9,7 @@ import { apiReference } from "@scalar/express-api-reference";
 import { serverRouter, createContext } from "@repo/trpc/server";
 
 import { env } from "./env";
+import helmet from "helmet";
 
 export const app = express();
 const openApiDocument = generateOpenApiDocument(serverRouter, {
@@ -17,15 +18,27 @@ const openApiDocument = generateOpenApiDocument(serverRouter, {
   baseUrl: env.BASE_URL.concat("/api"),
 });
 
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  }),
+);
+
 if (env.NODE_ENV !== "prod") {
   app.use(
     cors({
-      origin: "*",
+      origin: "http://localhost:3000",
+      credentials: true,
     }),
   );
 }
 
 app.use(express.json());
+
+app.use((req, res, next) => {
+  logger.info(`[${req.method}] ${req.url}`);
+  next();
+});
 
 app.get("/", (req, res) => {
   return res.json({ message: "Formli is up and running..." });

@@ -1,9 +1,13 @@
-import crypto, { createHmac } from "node:crypto"
+import crypto, { createHmac } from "node:crypto";
 import { db, eq } from "@repo/database";
 import { usersTable } from "@repo/database/schema";
 import { env } from "../env";
 import { googleOAuth2Client } from "../clients/google-oauth";
-import { createUserWithEmailAndPasswordInputSchema, CreateUserWithEmailAndPasswordInputSchema, GetAuthenticationMethodOutputSchema } from "./model";
+import {
+  createUserWithEmailAndPasswordInputSchema,
+  CreateUserWithEmailAndPasswordInputSchema,
+  GetAuthenticationMethodOutputSchema,
+} from "./model";
 
 class UserService {
   public async getAuthenticationMethods(): Promise<
@@ -35,12 +39,13 @@ class UserService {
   // get user by email
   private async getUserByEmail(email: string) {
     const result = await db.select().from(usersTable).where(eq(usersTable.email, email));
-    if (!result || result.length === 0) return null
+    if (!result || result.length === 0) return null;
     return result[0];
   }
 
   public async createUserWithEmailAndPassword(payload: CreateUserWithEmailAndPasswordInputSchema) {
-    const { fullName, email, password } = await createUserWithEmailAndPasswordInputSchema.parseAsync(payload);
+    const { fullName, email, password } =
+      await createUserWithEmailAndPasswordInputSchema.parseAsync(payload);
 
     //check if user already exists or not -> creat a private helper method in the service
     const existingUser = await this.getUserByEmail(email);
@@ -50,27 +55,28 @@ class UserService {
 
     // create salt and hash password
     const salt = crypto.randomBytes(16).toString("hex");
-    const hash = createHmac("sha256", salt).update(password).digest("hex")
+    const hash = createHmac("sha256", salt).update(password).digest("hex");
 
     //insert into the database
-    const userInsertsResult = await db.insert(usersTable).values({
-      fullName,
-      email,
-      passwordHash: hash,
-      salt,
-    }).returning({
-      id: usersTable.id,
-    })
+    const userInsertsResult = await db
+      .insert(usersTable)
+      .values({
+        fullName,
+        email,
+        passwordHash: hash,
+        salt,
+      })
+      .returning({
+        id: usersTable.id,
+      });
 
     if (!userInsertsResult || userInsertsResult.length === 0 || !userInsertsResult[0]?.id) {
-      throw new Error("Failed to create the user")
+      throw new Error("Failed to create the user");
     }
 
     return { id: userInsertsResult[0].id };
   }
-  public async createUserWithGoogleAuth() {
-
-  }
+  public async createUserWithGoogleAuth() {}
 }
 
 export default UserService;

@@ -21,11 +21,8 @@ export type CreateUserWithEmailAndPasswordInputSchema = z.infer<
 >;
 
 export const createUserWithEmailAndPasswordOutputSchema = z.object({
-  id: z.string().describe("id of the user created")
-})
-
-
-
+  id: z.string().describe("id of the user created"),
+});
 
 // auth code required
 // export const createUserWithGoogleAuthInputSchema = z.object({
@@ -36,5 +33,5 @@ export const createUserWithEmailAndPasswordOutputSchema = z.object({
 // >;
 
 // export const createUserWithGoogleAuthOutputSchema = z.object({
-  
+
 // })
