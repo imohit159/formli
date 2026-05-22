@@ -1,4 +1,10 @@
+"use client"
+
+import { useForm } from "react-hook-form"
+import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { toast } from "sonner"
+import { useLogin } from "~/hooks/api/auth"
 import { cn } from "~/lib/utils"
 import { Button } from "~/components/ui/button"
 import {
@@ -17,10 +23,50 @@ import {
 } from "~/components/ui/field"
 import { Input } from "~/components/ui/input"
 
+type LoginFormValues = {
+  email: string;
+  password: string;
+};
+
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const { loginUserWithEmailAndPassword, status } = useLogin();
+  const router = useRouter();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  const onSubmit = (values: LoginFormValues) => {
+    loginUserWithEmailAndPassword(
+      {
+        email: values.email,
+        password: values.password,
+      },
+      {
+        onSuccess: (data) => {
+          if (data.id) {
+            toast.success("Logged in successfully");
+            router.push("/");
+          } else {
+            toast.error("Failed to login");
+          }
+        },
+        onError: (error) => {
+          toast.error(error.message || "Failed to login");
+        },
+      }
+    );
+  };
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
@@ -31,7 +77,7 @@ export function LoginForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form>
+          <form onSubmit={handleSubmit(onSubmit)}>
             <FieldGroup>
               <Field>
                 <Button variant="outline" className="bg-transparent">
@@ -53,8 +99,13 @@ export function LoginForm({
                   id="email"
                   type="email"
                   placeholder="m@example.com"
-                  required
+                  {...register("email", { required: "Email is required" })}
                 />
+                {errors.email && (
+                  <FieldDescription className="text-destructive">
+                    {errors.email.message}
+                  </FieldDescription>
+                )}
               </Field>
               <Field>
                 <div className="flex items-center">
@@ -66,10 +117,21 @@ export function LoginForm({
                     Forgot your password?
                   </a>
                 </div>
-                <Input id="password" type="password" required />
+                <Input
+                  id="password"
+                  type="password"
+                  {...register("password", { required: "Password is required" })}
+                />
+                {errors.password && (
+                  <FieldDescription className="text-destructive">
+                    {errors.password.message}
+                  </FieldDescription>
+                )}
               </Field>
               <Field>
-                <Button type="submit">Login</Button>
+                <Button type="submit" disabled={status === "pending"}>
+                  {status === "pending" ? "Logging in..." : "Login"}
+                </Button>
                 <FieldDescription className="text-center">
                   Don&apos;t have an account?{" "}
                   <Link href="/signup" className="underline underline-offset-4">

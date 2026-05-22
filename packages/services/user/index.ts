@@ -7,6 +7,8 @@ import {
   createUserWithEmailAndPasswordInputSchema,
   CreateUserWithEmailAndPasswordInputSchema,
   GetAuthenticationMethodOutputSchema,
+  loginUserWithEmailAndPasswordInputSchema,
+  LoginUserWithEmailAndPasswordInputSchema,
 } from "./model";
 
 class UserService {
@@ -76,6 +78,28 @@ class UserService {
 
     return { id: userInsertsResult[0].id };
   }
+
+  public async loginUserWithEmailAndPassword(payload: LoginUserWithEmailAndPasswordInputSchema) {
+    const { email, password } = await loginUserWithEmailAndPasswordInputSchema.parseAsync(payload);
+
+    const user = await this.getUserByEmail(email);
+    if (!user) {
+      throw new Error("Invalid email or password");
+    }
+
+    if (!user.salt || !user.passwordHash) {
+      throw new Error("User does not have a password set");
+    }
+
+    const hash = createHmac("sha256", user.salt).update(password).digest("hex");
+
+    if (hash !== user.passwordHash) {
+      throw new Error("Invalid email or password");
+    }
+
+    return { id: user.id };
+  }
+
   public async createUserWithGoogleAuth() {}
 }
 
