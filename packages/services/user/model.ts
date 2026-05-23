@@ -13,7 +13,7 @@ export type GetAuthenticationMethodOutputSchema = z.infer<
 // email pass and fullname required
 export const createUserWithEmailAndPasswordInputSchema = z.object({
   fullName: z.string().min(1, "Full name is required").describe("Full name of the user"),
-  email: z.string().email("Please enter a valid email").describe("Email Address of the user"),
+  email: z.email("Please enter a valid email").describe("Email Address of the user"),
   password: z.string().min(8, "Password must be at least 8 characters").describe("Password of the user"),
 });
 export type CreateUserWithEmailAndPasswordInputSchema = z.infer<
@@ -25,7 +25,7 @@ export const createUserWithEmailAndPasswordOutputSchema = z.object({
 });
 
 export const loginUserWithEmailAndPasswordInputSchema = z.object({
-  email: z.string().email("Please enter a valid email").describe("Email Address of the user"),
+  email: z.email("Please enter a valid email").describe("Email Address of the user"),
   password: z.string().min(8, "Password must be at least 8 characters").describe("Password of the user"),
 });
 export type LoginUserWithEmailAndPasswordInputSchema = z.infer<
@@ -35,6 +35,13 @@ export type LoginUserWithEmailAndPasswordInputSchema = z.infer<
 export const loginUserWithEmailAndPasswordOutputSchema = z.object({
   id: z.string().describe("id of the logged in user"),
 });
+
+export const generateUserTokenPayload = z.object({
+  id: z.uuid("Invalid user id").describe("uuid of the logged in user"),
+})
+export type GenerateUserTokenPayload = z.infer<
+  typeof generateUserTokenPayload
+>;
 
 // auth code required
 // export const createUserWithGoogleAuthInputSchema = z.object({

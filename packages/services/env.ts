@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  GOOGLE_OAUTH_CLIENT_ID: z.string(),
-  GOOGLE_OAUTH_CLIENT_SECRET: z.string(),
-  GOOGLE_OAUTH_REDIRECT_URI: z.string(),
+  GOOGLE_OAUTH_CLIENT_ID: z.string().describe("Google OAuth client id"),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().describe("Google OAuth client secret"),
+  GOOGLE_OAUTH_REDIRECT_URI: z.string().describe("Google OAuth redirect uri"),
+  JWT_SECRET: z.string().describe("Secret key for jwt tokens"),
 });
 
 function createEnv(env: NodeJS.ProcessEnv) {

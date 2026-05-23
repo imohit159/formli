@@ -9,7 +9,10 @@ import {
   GetAuthenticationMethodOutputSchema,
   loginUserWithEmailAndPasswordInputSchema,
   LoginUserWithEmailAndPasswordInputSchema,
+  GenerateUserTokenPayload,
+  generateUserTokenPayload
 } from "./model";
+import * as JWT from "jsonwebtoken";
 
 class UserService {
   public async getAuthenticationMethods(): Promise<
@@ -38,7 +41,12 @@ class UserService {
 
     return supportedAuthenticationProviders;
   }
-  // get user by email
+
+  private async generateUserToken(payload: GenerateUserTokenPayload) {
+    const { id } = await generateUserTokenPayload.parseAsync(payload);
+    const token = JWT.sign({ id }, env.JWT_SECRET);
+    return { token };
+  }
   private async getUserByEmail(email: string) {
     const result = await db.select().from(usersTable).where(eq(usersTable.email, email));
     if (!result || result.length === 0) return null;
@@ -76,7 +84,10 @@ class UserService {
       throw new Error("Failed to create the user");
     }
 
-    return { id: userInsertsResult[0].id };
+    const userId = userInsertsResult[0].id;
+    const { token } = await this.generateUserToken({ id: userId });
+
+    return { id: userId, token };
   }
 
   public async loginUserWithEmailAndPassword(payload: LoginUserWithEmailAndPasswordInputSchema) {
@@ -100,7 +111,7 @@ class UserService {
     return { id: user.id };
   }
 
-  public async createUserWithGoogleAuth() {}
+  public async createUserWithGoogleAuth() { }
 }
 
 export default UserService;

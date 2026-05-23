@@ -10,6 +10,7 @@ import { serverRouter, createContext } from "@repo/trpc/server";
 
 import { env } from "./env";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 
 export const app = express();
 const openApiDocument = generateOpenApiDocument(serverRouter, {
@@ -24,15 +25,14 @@ app.use(
   }),
 );
 
-if (env.NODE_ENV !== "prod") {
-  app.use(
-    cors({
-      origin: "http://localhost:3000",
-      credentials: true,
-    }),
-  );
-}
+app.use(
+  cors({
+    origin: "http://localhost:3000",
+    credentials: true,
+  }),
+);
 
+app.use(cookieParser());
 app.use(express.json());
 
 app.use((req, res, next) => {
