@@ -1,7 +1,7 @@
 "use client"
 
+import { useState } from "react"
 import { useForm } from "react-hook-form"
-import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
 import { useSignup } from "~/hooks/api/auth"
@@ -33,8 +33,8 @@ export function SignupForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const { createUserWithEmailAndPasswordAsync } = useSignup();
-  const router = useRouter();
+  const { createUserWithEmailAndPasswordAsync, isPending } = useSignup();
+  const [signupSuccess, setSignupSuccess] = useState<{ email: string } | null>(null);
 
   const {
     register,
@@ -57,8 +57,8 @@ export function SignupForm({
         password: values.password,
       });
       if (id) {
-        toast.success("User created successfully");
-        router.push("/login");
+        setSignupSuccess({ email: values.email });
+        toast.success("Please verify your email to continue");
       } else {
         toast.error("Failed to create user");
       }
@@ -66,6 +66,49 @@ export function SignupForm({
       toast.error(error.message || "Failed to create user");
     }
   };
+
+  if (signupSuccess) {
+    return (
+      <div className={cn("flex w-full flex-col gap-6", className)} {...props}>
+        <Card className="w-full">
+          <CardHeader className="text-center">
+            <CardTitle className="text-xl">Account created</CardTitle>
+            <CardDescription>
+              Please verify your email before signing in.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div
+              role="status"
+              className="rounded-md border border-amber-500/40 bg-amber-500/10 p-4 text-center text-sm"
+            >
+              <p className="font-medium text-amber-950 dark:text-amber-50">
+                We sent a verification link to{" "}
+                <span className="font-semibold">{signupSuccess.email}</span>.
+              </p>
+              <p className="mt-2 text-muted-foreground">
+                Check your inbox and click the link to activate your account.
+              </p>
+            </div>
+            <FieldGroup className="mt-6">
+              <Button asChild className="w-full">
+                <Link href="/login">Go to sign in</Link>
+              </Button>
+              <FieldDescription className="text-center">
+                Didn&apos;t receive the email?{" "}
+                <Link
+                  href={`/resend-verification?email=${encodeURIComponent(signupSuccess.email)}`}
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Resend verification email
+                </Link>
+              </FieldDescription>
+            </FieldGroup>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -148,7 +191,9 @@ export function SignupForm({
                 )}
               </Field>
               <Field>
-                <Button type="submit">Create Account</Button>
+                <Button type="submit" disabled={isPending}>
+                  {isPending ? "Creating account…" : "Create Account"}
+                </Button>
                 <FieldDescription className="text-center">
                   Already have an account?{" "}
                   <Link href="/login" className="underline-offset-4 hover:underline">

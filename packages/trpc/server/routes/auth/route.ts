@@ -6,6 +6,14 @@ import {
   getAuthenticationMethodOutputSchema,
   signInUserWithEmailAndPasswordInputSchema,
   signInUserWithEmailAndPasswordOutputSchema,
+  verifyEmailWithTokenInputSchema,
+  verifyEmailWithTokenOutputSchema,
+  resendVerificationEmailInputSchema,
+  resendVerificationEmailOutputSchema,
+  requestPasswordResetInputSchema,
+  requestPasswordResetOutputSchema,
+  resetPasswordWithTokenInputSchema,
+  resetPasswordWithTokenOutputSchema,
 } from "@repo/services/user/model";
 import { publicProcedure, router } from "../../trpc";
 import { generatePath } from "../../utils/path-generator";
@@ -30,14 +38,13 @@ export const authRouter = router({
     })
     .input(createUserWithEmailAndPasswordInputSchema)
     .output(createUserWithEmailAndPasswordOutputSchema)
-    .mutation(async ({ input, ctx }) => {
+    .mutation(async ({ input }) => {
       const { fullName, email, password } = input;
-      const { id, accessToken, refreshToken } = await userService.createUserWithEmailAndPassword({
+      const { id } = await userService.createUserWithEmailAndPassword({
         fullName,
         email,
         password,
       });
-      setAuthCookies(ctx, accessToken, refreshToken);
       return { id };
     }),
 
@@ -56,5 +63,46 @@ export const authRouter = router({
       });
       setAuthCookies(ctx, accessToken, refreshToken);
       return { id };
+    }),
+
+  verifyEmailWithToken: publicProcedure
+    .meta({
+      openapi: { method: "POST", path: getPath("/verify-email"), tags: TAGS },
+    })
+    .input(verifyEmailWithTokenInputSchema)
+    .output(verifyEmailWithTokenOutputSchema)
+    .mutation(async ({ input }) => {
+      const { id } = await userService.verifyEmailWithToken(input);
+      return { id };
+    }),
+
+  resendVerificationEmail: publicProcedure
+    .meta({
+      openapi: { method: "POST", path: getPath("/resend-verification-email"), tags: TAGS },
+    })
+    .input(resendVerificationEmailInputSchema)
+    .output(resendVerificationEmailOutputSchema)
+    .mutation(async ({ input }) => {
+      return await userService.resendVerificationEmail(input);
+    }),
+
+  requestPasswordReset: publicProcedure
+    .meta({
+      openapi: { method: "POST", path: getPath("/request-password-reset"), tags: TAGS },
+    })
+    .input(requestPasswordResetInputSchema)
+    .output(requestPasswordResetOutputSchema)
+    .mutation(async ({ input }) => {
+      return await userService.requestPasswordReset(input);
+    }),
+
+  resetPasswordWithToken: publicProcedure
+    .meta({
+      openapi: { method: "POST", path: getPath("/reset-password"), tags: TAGS },
+    })
+    .input(resetPasswordWithTokenInputSchema)
+    .output(resetPasswordWithTokenOutputSchema)
+    .mutation(async ({ input }) => {
+      return await userService.resetPasswordWithToken(input);
     }),
 });

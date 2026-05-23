@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -32,8 +33,9 @@ export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const { signInUserWithEmailAndPasswordAsync, status } = useLogin();
+  const { signInUserWithEmailAndPasswordAsync, isPending } = useLogin();
   const router = useRouter();
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   const {
     register,
@@ -47,6 +49,7 @@ export function LoginForm({
   });
 
   const onSubmit = async (values: LoginFormValues) => {
+    setUnverifiedEmail(null);
     try {
       const { id } = await signInUserWithEmailAndPasswordAsync({
         email: values.email,
@@ -58,8 +61,13 @@ export function LoginForm({
       } else {
         toast.error("Failed to login");
       }
-    } catch (error: any) {
-      toast.error(error.message || "Failed to login");
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Failed to login";
+      if (message.toLowerCase().includes("verify your email")) {
+        setUnverifiedEmail(values.email);
+      }
+      toast.error(message);
     }
   };
   return (
@@ -105,12 +113,12 @@ export function LoginForm({
               <Field>
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Password</FieldLabel>
-                  <a
-                    href="#"
+                  <Link
+                    href="/forgot-password"
                     className="ml-auto text-sm underline-offset-4 hover:underline"
                   >
                     Forgot your password?
-                  </a>
+                  </Link>
                 </div>
                 <Input
                   id="password"
@@ -123,9 +131,22 @@ export function LoginForm({
                   </FieldDescription>
                 )}
               </Field>
+              {unverifiedEmail && (
+                <Field>
+                  <FieldDescription className="rounded-md border border-border bg-muted/50 p-3 text-center">
+                    Your email isn&apos;t verified yet.{" "}
+                    <Link
+                      href={`/resend-verification?email=${encodeURIComponent(unverifiedEmail)}`}
+                      className="font-medium underline underline-offset-4"
+                    >
+                      Resend verification email
+                    </Link>
+                  </FieldDescription>
+                </Field>
+              )}
               <Field>
-                <Button type="submit" disabled={status === "pending"}>
-                  {status === "pending" ? "Logging in..." : "Login"}
+                <Button type="submit" disabled={isPending}>
+                  {isPending ? "Logging in..." : "Login"}
                 </Button>
                 <FieldDescription className="text-center">
                   Don&apos;t have an account?{" "}

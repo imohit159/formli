@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import argon2 from "argon2";
 import { env } from "../env";
 
@@ -18,4 +18,15 @@ export function generateRefreshTokenHash(refreshToken: string) {
     return createHmac("sha256", env.JWT_SECRET_REFRESH)
         .update(refreshToken)
         .digest("hex");
+}
+
+
+// email verification token
+export function generateEmailVerificationToken() {
+    return randomBytes(32).toString("hex");
+}
+
+// password reset token
+export function generatePasswordResetToken() {
+    return randomBytes(32).toString("hex");
 }

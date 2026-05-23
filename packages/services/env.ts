@@ -8,6 +8,15 @@ const envSchema = z.object({
   JWT_ACCESS_TOKEN_EXPIRY: z.string().describe("JWT access token expiry time").default("15m"),
   JWT_SECRET_REFRESH: z.string().describe("JWT secret key for refresh token"),
   JWT_REFRESH_TOKEN_EXPIRY: z.string().describe("JWT refresh token expiry time").default("7d"),
+
+
+  SMTP_HOST: z.string().describe("SMTP host"),
+  SMTP_PORT: z.string().default("587").describe("SMTP port"),
+  SMTP_USER: z.string().optional().describe("SMTP username"),
+  SMTP_PASS: z.string().optional().describe("SMTP password"),
+  SMTP_FROM_NAME: z.string().describe("Email sender name"),
+  SMTP_FROM_EMAIL: z.string().describe("Email sender address"),
+  FRONTEND_URL: z.string().describe("Frontend URL for email links"),
 });
 
 function createEnv(env: NodeJS.ProcessEnv) {

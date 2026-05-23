@@ -48,6 +48,71 @@ export type SignInUserWithEmailAndPasswordOutputType = z.infer<
 >;
 
 
+//* verify email with token schemas
+export const verifyEmailWithTokenInputSchema = z.object({
+  token: z.string().min(1, "Verification token is required"),
+});
+export type VerifyEmailWithTokenInputType = z.infer<
+  typeof verifyEmailWithTokenInputSchema
+>;
+
+export const verifyEmailWithTokenOutputSchema = z.object({
+  id: z.string().describe("id of the user whose email was verified"),
+});
+export type VerifyEmailWithTokenOutputType = z.infer<
+  typeof verifyEmailWithTokenOutputSchema
+>;
+
+
+//* resend verification email schemas
+export const resendVerificationEmailInputSchema = z.object({
+  email: z.email("Please enter a valid email").describe("Email address to resend verification to"),
+});
+export type ResendVerificationEmailInputType = z.infer<
+  typeof resendVerificationEmailInputSchema
+>;
+
+export const resendVerificationEmailOutputSchema = z.object({
+  message: z.string().describe("Confirmation message shown to the user"),
+});
+export type ResendVerificationEmailOutputType = z.infer<
+  typeof resendVerificationEmailOutputSchema
+>;
+
+
+//* forgot / reset password schemas
+export const requestPasswordResetInputSchema = z.object({
+  email: z.email("Please enter a valid email").describe("Email address for password reset"),
+});
+export type RequestPasswordResetInputType = z.infer<
+  typeof requestPasswordResetInputSchema
+>;
+
+export const requestPasswordResetOutputSchema = z.object({
+  message: z.string().describe("Confirmation message shown to the user"),
+});
+export type RequestPasswordResetOutputType = z.infer<
+  typeof requestPasswordResetOutputSchema
+>;
+
+export const resetPasswordWithTokenInputSchema = z.object({
+  token: z.string().min(1, "Reset token is required"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .describe("New password for the account"),
+});
+export type ResetPasswordWithTokenInputType = z.infer<
+  typeof resetPasswordWithTokenInputSchema
+>;
+
+export const resetPasswordWithTokenOutputSchema = z.object({
+  message: z.string().describe("Confirmation message after password reset"),
+});
+export type ResetPasswordWithTokenOutputType = z.infer<
+  typeof resetPasswordWithTokenOutputSchema
+>;
+
 
 //* generate user token payload schema
 export const generateUserTokenPayload = z.object({

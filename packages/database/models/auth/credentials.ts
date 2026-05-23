@@ -12,6 +12,10 @@ export const credentialsTable = pgTable("credentials", {
     passwordHash: text("password_hash").notNull(),
     salt: text("salt").notNull(),
 
+    // password reset
+    passwordResetToken: text("password_reset_token"),
+    passwordResetTokenExpiresAt: timestamp("password_reset_token_expires_at"),
+
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").$onUpdate(() => new Date()),
 });

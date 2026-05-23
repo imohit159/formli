@@ -15,6 +15,27 @@
       "when": 1779507653428,
       "tag": "0001_short_magik",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1779519295052,
+      "tag": "0002_freezing_shiver_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1779522477760,
+      "tag": "0003_password_reset_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1779522542905,
+      "tag": "0004_move_password_reset_to_credentials",
+      "breakpoints": true
     }
   ]
 }
