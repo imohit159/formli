@@ -4,8 +4,8 @@ import {
   createUserWithEmailAndPasswordInputSchema,
   createUserWithEmailAndPasswordOutputSchema,
   getAuthenticationMethodOutputSchema,
-  loginUserWithEmailAndPasswordInputSchema,
-  loginUserWithEmailAndPasswordOutputSchema,
+  signInUserWithEmailAndPasswordInputSchema,
+  signInUserWithEmailAndPasswordOutputSchema,
 } from "@repo/services/user/model";
 import { publicProcedure, router } from "../../trpc";
 import { generatePath } from "../../utils/path-generator";
@@ -42,18 +42,19 @@ export const authRouter = router({
       return { id };
     }),
 
-  loginUserWithEmailAndPassword: publicProcedure
+  signInUserWithEmailAndPassword: publicProcedure
     .meta({
       openapi: { method: "POST", path: getPath("/login-with-email-and-password"), tags: TAGS },
     })
-    .input(loginUserWithEmailAndPasswordInputSchema)
-    .output(loginUserWithEmailAndPasswordOutputSchema)
+    .input(signInUserWithEmailAndPasswordInputSchema)
+    .output(signInUserWithEmailAndPasswordOutputSchema)
     .mutation(async ({ input, ctx }) => {
       const { email, password } = input;
-      const { id } = await userService.loginUserWithEmailAndPassword({
+      const { id, token } = await userService.signInUserWithEmailAndPassword({
         email,
         password,
       });
+      setAuthenticationCookie(ctx, token);
       return { id };
     }),
 });

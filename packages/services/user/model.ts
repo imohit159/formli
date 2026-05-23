@@ -6,17 +6,18 @@ export const getAuthenticationMethodOutputSchema = z.object({
   displayText: z.string().optional(),
   authUrl: z.string().optional(),
 });
-export type GetAuthenticationMethodOutputSchema = z.infer<
+export type GetAuthenticationMethodOutputType = z.infer<
   typeof getAuthenticationMethodOutputSchema
 >;
 
-// email pass and fullname required
+
+//* create user with email and password schemas
 export const createUserWithEmailAndPasswordInputSchema = z.object({
   fullName: z.string().min(1, "Full name is required").describe("Full name of the user"),
   email: z.email("Please enter a valid email").describe("Email Address of the user"),
   password: z.string().min(8, "Password must be at least 8 characters").describe("Password of the user"),
 });
-export type CreateUserWithEmailAndPasswordInputSchema = z.infer<
+export type CreateUserWithEmailAndPasswordInputType = z.infer<
   typeof createUserWithEmailAndPasswordInputSchema
 >;
 
@@ -24,18 +25,31 @@ export const createUserWithEmailAndPasswordOutputSchema = z.object({
   id: z.string().describe("id of the user created"),
 });
 
-export const loginUserWithEmailAndPasswordInputSchema = z.object({
+export type CreateUserWithEmailAndPasswordOutputType = z.infer<
+  typeof createUserWithEmailAndPasswordOutputSchema
+>;
+
+
+//* sign in user with email and password schemas
+export const signInUserWithEmailAndPasswordInputSchema = z.object({
   email: z.email("Please enter a valid email").describe("Email Address of the user"),
   password: z.string().min(8, "Password must be at least 8 characters").describe("Password of the user"),
 });
-export type LoginUserWithEmailAndPasswordInputSchema = z.infer<
-  typeof loginUserWithEmailAndPasswordInputSchema
+export type SignInUserWithEmailAndPasswordInputType = z.infer<
+  typeof signInUserWithEmailAndPasswordInputSchema
 >;
 
-export const loginUserWithEmailAndPasswordOutputSchema = z.object({
+export const signInUserWithEmailAndPasswordOutputSchema = z.object({
   id: z.string().describe("id of the logged in user"),
 });
 
+export type SignInUserWithEmailAndPasswordOutputType = z.infer<
+  typeof signInUserWithEmailAndPasswordOutputSchema
+>;
+
+
+
+//* generate user token payload schema
 export const generateUserTokenPayload = z.object({
   id: z.uuid("Invalid user id").describe("uuid of the logged in user"),
 })

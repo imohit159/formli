@@ -4,21 +4,22 @@ import { usersTable } from "@repo/database/schema";
 import { env } from "../env";
 import { googleOAuth2Client } from "../clients/google-oauth";
 import {
-  createUserWithEmailAndPasswordInputSchema,
-  CreateUserWithEmailAndPasswordInputSchema,
-  GetAuthenticationMethodOutputSchema,
-  loginUserWithEmailAndPasswordInputSchema,
-  LoginUserWithEmailAndPasswordInputSchema,
+  GetAuthenticationMethodOutputType,
   GenerateUserTokenPayload,
-  generateUserTokenPayload
+  generateUserTokenPayload,
+  CreateUserWithEmailAndPasswordInputType,
+  SignInUserWithEmailAndPasswordInputType,
+  createUserWithEmailAndPasswordInputSchema,
+  signInUserWithEmailAndPasswordInputSchema
 } from "./model";
 import * as JWT from "jsonwebtoken";
+import { generateHash } from "../utils/hash";
 
 class UserService {
   public async getAuthenticationMethods(): Promise<
-    ReadonlyArray<GetAuthenticationMethodOutputSchema>
+    ReadonlyArray<GetAuthenticationMethodOutputType>
   > {
-    const supportedAuthenticationProviders: GetAuthenticationMethodOutputSchema[] = [];
+    const supportedAuthenticationProviders: GetAuthenticationMethodOutputType[] = [];
 
     // Email & Password is always supported
     supportedAuthenticationProviders.push({
@@ -42,18 +43,20 @@ class UserService {
     return supportedAuthenticationProviders;
   }
 
-  private async generateUserToken(payload: GenerateUserTokenPayload) {
-    const { id } = await generateUserTokenPayload.parseAsync(payload);
-    const token = JWT.sign({ id }, env.JWT_SECRET);
-    return { token };
-  }
+
   private async getUserByEmail(email: string) {
     const result = await db.select().from(usersTable).where(eq(usersTable.email, email));
     if (!result || result.length === 0) return null;
     return result[0];
   }
 
-  public async createUserWithEmailAndPassword(payload: CreateUserWithEmailAndPasswordInputSchema) {
+  private async generateUserToken(payload: GenerateUserTokenPayload) {
+    const { id } = await generateUserTokenPayload.parseAsync(payload);
+    const token = JWT.sign({ id }, env.JWT_SECRET);
+    return { token };
+  }
+
+  public async createUserWithEmailAndPassword(payload: CreateUserWithEmailAndPasswordInputType) {
     const { fullName, email, password } =
       await createUserWithEmailAndPasswordInputSchema.parseAsync(payload);
 
@@ -65,7 +68,7 @@ class UserService {
 
     // create salt and hash password
     const salt = crypto.randomBytes(16).toString("hex");
-    const hash = createHmac("sha256", salt).update(password).digest("hex");
+    const hash = await generateHash(salt, password);
 
     //insert into the database
     const userInsertsResult = await db
@@ -90,25 +93,26 @@ class UserService {
     return { id: userId, token };
   }
 
-  public async loginUserWithEmailAndPassword(payload: LoginUserWithEmailAndPasswordInputSchema) {
-    const { email, password } = await loginUserWithEmailAndPasswordInputSchema.parseAsync(payload);
+  public async signInUserWithEmailAndPassword(payload: SignInUserWithEmailAndPasswordInputType) {
+    const { email, password } = await signInUserWithEmailAndPasswordInputSchema.parseAsync(payload);
 
-    const user = await this.getUserByEmail(email);
-    if (!user) {
-      throw new Error("Invalid email or password");
+    const existingUser = await this.getUserByEmail(email);
+    if (!existingUser) {
+      throw new Error(`User with this email ${email} does not exist`);
     }
 
-    if (!user.salt || !user.passwordHash) {
-      throw new Error("User does not have a password set");
+    if (!existingUser.passwordHash || !existingUser.salt) {
+      throw new Error("Invalid authentication method");
+    }
+    const hash = await generateHash(existingUser.salt, password);
+    if (!hash || hash !== existingUser.passwordHash) {
+      throw new Error("Invalid Email or password");
     }
 
-    const hash = createHmac("sha256", user.salt).update(password).digest("hex");
+    const { token } = await this.generateUserToken({ id: existingUser.id });
 
-    if (hash !== user.passwordHash) {
-      throw new Error("Invalid email or password");
-    }
+    return { id: existingUser.id, token };
 
-    return { id: user.id };
   }
 
   public async createUserWithGoogleAuth() { }

@@ -32,7 +32,7 @@ export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const { loginUserWithEmailAndPassword, status } = useLogin();
+  const { signInUserWithEmailAndPasswordAsync, status } = useLogin();
   const router = useRouter();
 
   const {
@@ -46,26 +46,21 @@ export function LoginForm({
     },
   });
 
-  const onSubmit = (values: LoginFormValues) => {
-    loginUserWithEmailAndPassword(
-      {
+  const onSubmit = async (values: LoginFormValues) => {
+    try {
+      const { id } = await signInUserWithEmailAndPasswordAsync({
         email: values.email,
         password: values.password,
-      },
-      {
-        onSuccess: (data) => {
-          if (data.id) {
-            toast.success("Logged in successfully");
-            router.push("/");
-          } else {
-            toast.error("Failed to login");
-          }
-        },
-        onError: (error) => {
-          toast.error(error.message || "Failed to login");
-        },
+      });
+      if (id) {
+        toast.success("Logged in successfully");
+        router.push("/");
+      } else {
+        toast.error("Failed to login");
       }
-    );
+    } catch (error: any) {
+      toast.error(error.message || "Failed to login");
+    }
   };
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
