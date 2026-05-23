@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const getAuthenticationMethodOutputSchema = z.object({
-  provider: z.enum(["GOOGLE_OAUTH", "EMAIL AND PASSWORD"]),
+  provider: z.enum(["GOOGLE_OAUTH", "EMAIL_AND_PASSWORD"]),
   displayName: z.string().optional(),
   displayText: z.string().optional(),
   authUrl: z.string().optional(),

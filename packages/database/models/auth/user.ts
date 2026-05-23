@@ -6,16 +6,14 @@ export const usersTable = pgTable("users", {
   fullName: varchar("full_name", { length: 80 }).notNull(),
 
   email: varchar("email", { length: 255 }).notNull().unique(),
-  emailVerified: boolean("email_verified").default(false),
-
-  salt: text("salt"),
-  passwordHash: text("passwordHash"),
+  emailVerifiedAt: timestamp("email_verified_at"),
 
   profileImageUrl: text("profile_image_url"),
-
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").$onUpdate(() => new Date()),
 });
 
 export type SelectUser = typeof usersTable.$inferSelect;
 export type InsertUser = typeof usersTable.$inferInsert;
+
+

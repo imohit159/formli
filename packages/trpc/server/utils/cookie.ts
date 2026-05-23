@@ -1,21 +1,22 @@
 import type { CookieOptions, Request, Response } from "express";
-import de from "zod/v4/locales/de.cjs";
 import { TRPCContext } from "../context";
 
 const ONE_MINUTE = 60;
 const ONE_HOUR = 60 * ONE_MINUTE;
 const ONE_DAY = 24 * ONE_HOUR;
-const ONE_MONTH = 30 * ONE_DAY;
-const ONE_YEAR = 365 * ONE_DAY;
+const ONE_WEEK = 7 * ONE_DAY;
+
+
+const ACCESS_TOKEN_COOKIE = "access_token";
+const REFRESH_TOKEN_COOKIE = "refresh_token";
 
 
 const defaultCookieOptions: CookieOptions = {
     path: "/",
     httpOnly: true,
-    secure: false,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
-    maxAge: ONE_YEAR
-}
+};
 
 export function createCookieFactory(res: Response) {
     return function createCookie(
@@ -44,14 +45,35 @@ export function clearCookieFactory(res: Response) {
 }
 
 
-// Authentication related cookies can be created, read and cleared using the above factories in the context.
-const AUTH_COOKIE_NAME = "auth_token";
-export function setAuthenticationCookie(ctx: TRPCContext, accessToken: string) {
-    ctx.createCookie(AUTH_COOKIE_NAME, accessToken);
+// Auth cookie helpers
+export function setAccessTokenCookie(ctx: TRPCContext, accessToken: string) {
+    ctx.createCookie(ACCESS_TOKEN_COOKIE, accessToken, {
+        ...defaultCookieOptions,
+        maxAge: 15 * ONE_MINUTE * 1000 // in miliseconds
+    });
 }
-export function getAuthenticationCookie(ctx: TRPCContext, accessToken: string) {
-    return ctx.getCookie(AUTH_COOKIE_NAME);
+
+export function setRefreshTokenCookie(ctx: TRPCContext, refreshToken: string) {
+    ctx.createCookie(REFRESH_TOKEN_COOKIE, refreshToken, {
+        ...defaultCookieOptions,
+        maxAge: ONE_WEEK * 1000 // in milliseconds
+    });
 }
-export function clearAuthenticationCookie(ctx: TRPCContext, accessToken: string) {
-    ctx.clearCookie(AUTH_COOKIE_NAME);
+
+export function setAuthCookies(ctx: TRPCContext, accessToken: string, refreshToken: string) {
+    setAccessTokenCookie(ctx, accessToken);
+    setRefreshTokenCookie(ctx, refreshToken);
+}
+
+export function getAccessTokenCookie(ctx: TRPCContext) {
+    return ctx.getCookie(ACCESS_TOKEN_COOKIE);
+}
+
+export function getRefreshTokenCookie(ctx: TRPCContext) {
+    return ctx.getCookie(REFRESH_TOKEN_COOKIE);
+}
+
+export function clearAuthCookies(ctx: TRPCContext) {
+    ctx.clearCookie(ACCESS_TOKEN_COOKIE);
+    ctx.clearCookie(REFRESH_TOKEN_COOKIE);
 }

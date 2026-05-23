@@ -9,7 +9,7 @@ import {
 } from "@repo/services/user/model";
 import { publicProcedure, router } from "../../trpc";
 import { generatePath } from "../../utils/path-generator";
-import { setAuthenticationCookie } from "../../utils/cookie";
+import { setAuthCookies } from "../../utils/cookie";
 
 const TAGS = ["Authentication"];
 const getPath = generatePath("/authentication");
@@ -32,15 +32,15 @@ export const authRouter = router({
     .output(createUserWithEmailAndPasswordOutputSchema)
     .mutation(async ({ input, ctx }) => {
       const { fullName, email, password } = input;
-      const { id, token } = await userService.createUserWithEmailAndPassword({
+      const { id, accessToken, refreshToken } = await userService.createUserWithEmailAndPassword({
         fullName,
         email,
         password,
       });
-
-      setAuthenticationCookie(ctx, token);
+      setAuthCookies(ctx, accessToken, refreshToken);
       return { id };
     }),
+
 
   signInUserWithEmailAndPassword: publicProcedure
     .meta({
@@ -50,11 +50,11 @@ export const authRouter = router({
     .output(signInUserWithEmailAndPasswordOutputSchema)
     .mutation(async ({ input, ctx }) => {
       const { email, password } = input;
-      const { id, token } = await userService.signInUserWithEmailAndPassword({
+      const { id, accessToken, refreshToken } = await userService.signInUserWithEmailAndPassword({
         email,
         password,
       });
-      setAuthenticationCookie(ctx, token);
+      setAuthCookies(ctx, accessToken, refreshToken);
       return { id };
     }),
 });
