@@ -1,4 +1,4 @@
-import { pgTable, uuid, timestamp, text } from "drizzle-orm/pg-core";
+import { pgTable, uuid, timestamp, text, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { usersTable } from "./user";
 
 
@@ -10,6 +10,7 @@ export const sessionsTable = pgTable("sessions", {
     refreshTokenHash: text("refresh_token_hash").notNull(),
     expiresAt: timestamp("expires_at").notNull(),
     revokedAt: timestamp("revoked_at"),
+    replacedBy: uuid("replaced_by").references((): AnyPgColumn => sessionsTable.id),
     createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

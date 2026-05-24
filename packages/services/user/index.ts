@@ -1,8 +1,8 @@
-import crypto from "node:crypto";
-import { db, eq, and, isNull, gt } from "@repo/database";
-import { credentialsTable, sessionsTable, usersTable } from "@repo/database/schema";
+import { db, eq } from "@repo/database";
+import { credentialsTable, usersTable } from "@repo/database/schema";
 import { env } from "../env";
 import { googleOAuth2Client } from "../clients/google-oauth";
+import SessionService from "../session";
 import {
   GetAuthenticationMethodOutputType,
   CreateUserWithEmailAndPasswordInputType,
@@ -12,17 +12,15 @@ import {
   RequestPasswordResetInputType,
   ResetPasswordWithTokenInputType,
 } from "./model";
-import * as JWT from "jsonwebtoken";
 import {
   generateEmailVerificationToken,
   generatePasswordHash,
   generatePasswordResetToken,
-  generateRefreshTokenHash,
   hashOpaqueToken,
   verifyPasswordHash,
 } from "../utils/hash";
 import { sendPasswordResetEmail, sendVerificationEmail } from "../email";
-import { ONE_DAY_MS, ONE_HOUR_MS, ONE_WEEK_MS } from "../utils/time";
+import { ONE_DAY_MS, ONE_HOUR_MS } from "../utils/time";
 
 const SIGNUP_SUCCESS_MESSAGE =
   "Account created successfully. Please check your inbox to verify your account.";
@@ -87,36 +85,6 @@ class UserService {
     if (!result || result.length === 0) return null;
     return result[0];
   }
-
-  /**
-   * Create a new session for the user
-   * @param userId ID of the user
-   * @returns {Promise<{ accessToken: string; refreshToken: string }>}
-   */
-  private async createSession(userId: string) {
-    // 1. generate access token — short lived
-    const accessToken = JWT.sign(
-      { id: userId },
-      env.JWT_SECRET_ACCESS,
-      { expiresIn: env.JWT_ACCESS_TOKEN_EXPIRY as JWT.SignOptions["expiresIn"] }
-    );
-
-    // 2. generate refresh token — random, not JWT
-    const refreshToken = crypto.randomBytes(64).toString("hex");
-
-    // 3. hash refresh token before storing
-    const refreshTokenHash = await generateRefreshTokenHash(refreshToken);
-
-    // 4. insert session into sessionsTable
-    await db.insert(sessionsTable).values({
-      userId,
-      refreshTokenHash,
-      expiresAt: new Date(Date.now() + ONE_WEEK_MS),
-    });
-
-    return { accessToken, refreshToken };
-  }
-
 
   private async sendEmailVerificationLink(userId: string, userEmail: string) {
     const rawToken = generateEmailVerificationToken();
@@ -209,7 +177,7 @@ class UserService {
       throw new Error(INVALID_CREDENTIALS_MESSAGE);
     }
 
-    const { accessToken, refreshToken } = await this.createSession(existingUser.id);
+    const { accessToken, refreshToken } = await new SessionService().createSession(existingUser.id);
 
     return { id: existingUser.id, accessToken, refreshToken };
   }
@@ -341,70 +309,18 @@ class UserService {
 
     const passwordHash = await generatePasswordHash(password);
 
-    await db.transaction(async (tx) => {
-      await tx
-        .update(credentialsTable)
-        .set({
-          passwordHash,
-          passwordResetToken: null,
-          passwordResetTokenExpiresAt: null,
-        })
-        .where(eq(credentialsTable.id, credentials.id));
+    await db
+      .update(credentialsTable)
+      .set({
+        passwordHash,
+        passwordResetToken: null,
+        passwordResetTokenExpiresAt: null,
+      })
+      .where(eq(credentialsTable.id, credentials.id));
 
-      await tx.delete(sessionsTable).where(eq(sessionsTable.userId, credentials.userId));
-    });
+    await new SessionService().revokeAllSessions(credentials.userId);
 
     return { message: "Password reset successfully. You can sign in with your new password." };
-  }
-
-  /**
-   * Rotate a refresh token — validate the session, issue a new access token
-   * and a new refresh token, then update the session in place.
-   * @param refreshToken Raw (unhashed) refresh token read from the cookie
-   */
-  public async refreshTokens(refreshToken: string) {
-    // 1. hash the incoming token with the same HMAC used at session creation
-    const refreshTokenHash = generateRefreshTokenHash(refreshToken);
-
-    // 2. find a valid, non-revoked, non-expired session
-    const result = await db
-      .select()
-      .from(sessionsTable)
-      .where(
-        and(
-          eq(sessionsTable.refreshTokenHash, refreshTokenHash),
-          isNull(sessionsTable.revokedAt),
-          gt(sessionsTable.expiresAt, new Date()),
-        ),
-      );
-
-    if (!result || result.length === 0) {
-      throw new Error("Invalid or expired refresh token");
-    }
-
-    const session = result[0]!;
-
-    // 3. issue a fresh short-lived access token
-    const accessToken = JWT.sign(
-      { id: session.userId },
-      env.JWT_SECRET_ACCESS,
-      { expiresIn: env.JWT_ACCESS_TOKEN_EXPIRY as JWT.SignOptions["expiresIn"] },
-    );
-
-    // 4. generate a new refresh token
-    const newRefreshToken = crypto.randomBytes(64).toString("hex");
-    const newRefreshTokenHash = generateRefreshTokenHash(newRefreshToken);
-
-    // 5. rotate in place — old hash is replaced, session window extended
-    await db
-      .update(sessionsTable)
-      .set({
-        refreshTokenHash: newRefreshTokenHash,
-        expiresAt: new Date(Date.now() + ONE_WEEK_MS),
-      })
-      .where(eq(sessionsTable.id, session.id));
-
-    return { accessToken, refreshToken: newRefreshToken };
   }
 
   public async createUserWithGoogleAuth() { }

@@ -7,7 +7,7 @@ import { generateOpenApiDocument, createOpenApiExpressMiddleware } from "trpc-to
 import { apiReference } from "@scalar/express-api-reference";
 
 import { serverRouter, createContext } from "@repo/trpc/server";
-import { userService } from "@repo/trpc/server/services";
+import { sessionService } from "@repo/trpc/server/services";
 
 import { ONE_MINUTE_MS, ONE_WEEK_MS } from "@repo/services/utils/time";
 import { env } from "./env";
@@ -80,7 +80,7 @@ app.post("/auth/refresh", refreshRateLimiter, async (req, res) => {
 
   try {
     const { accessToken, refreshToken: newRefreshToken } =
-      await userService.refreshTokens(refreshToken);
+      await sessionService.rotateRefreshToken(refreshToken);
 
     const cookieOpts = {
       httpOnly: true,

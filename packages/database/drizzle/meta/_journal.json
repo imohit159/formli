@@ -43,6 +43,13 @@
       "when": 1779618643718,
       "tag": "0005_drop_credentials_salt",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1779627550388,
+      "tag": "0006_first_vin_gonzales",
+      "breakpoints": true
     }
   ]
 }

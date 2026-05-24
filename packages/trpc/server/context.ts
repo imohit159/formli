@@ -7,6 +7,8 @@ export interface TRPCContext {
     getCookie: ReturnType<typeof getCookieFactory>;
     clearCookie: ReturnType<typeof clearCookieFactory>;
     ip: string;
+    userId?: string;
+    sessionId?: string;
 }
 
 // created for each request

@@ -1,4 +1,4 @@
-import { initTRPC } from "@trpc/server";
+import { initTRPC, TRPCError } from "@trpc/server";
 import { OpenApiMeta } from "trpc-to-openapi";
 
 import { createContext } from "./context";
@@ -8,6 +8,8 @@ import {
   type RateLimitOptions,
 } from "./middleware/rate-limit";
 import { formatTrpcErrorShape, serviceErrorMiddleware } from "./utils/errors";
+import { getAccessTokenCookie } from "./utils/cookie";
+import { verifyAccessToken } from "@repo/services/session";
 
 export const tRPCContext = initTRPC
   .meta<OpenApiMeta>()
@@ -29,3 +31,23 @@ export function rateLimitedProcedure(options: RateLimitOptions) {
     return next();
   });
 }
+
+export const protectedProcedure = publicProcedure.use(async ({ ctx, next }) => {
+  const accessToken = getAccessTokenCookie(ctx);
+  if (!accessToken) {
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "Not authenticated" });
+  }
+
+  try {
+    const { id: userId, sessionId } = verifyAccessToken(accessToken);
+    return next({
+      ctx: {
+        ...ctx,
+        userId,
+        sessionId,
+      },
+    });
+  } catch {
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "Invalid or expired access token" });
+  }
+});

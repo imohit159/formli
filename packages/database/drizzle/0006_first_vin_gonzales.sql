@@ -1,0 +1,2 @@
+ALTER TABLE "sessions" ADD COLUMN "replaced_by" uuid;--> statement-breakpoint
+ALTER TABLE "sessions" ADD CONSTRAINT "sessions_replaced_by_sessions_id_fk" FOREIGN KEY ("replaced_by") REFERENCES "public"."sessions"("id") ON DELETE no action ON UPDATE no action;
