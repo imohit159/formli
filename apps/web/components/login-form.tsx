@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -35,7 +34,6 @@ export function LoginForm({
 }: React.ComponentProps<"div">) {
   const { signInUserWithEmailAndPasswordAsync, isPending } = useLogin();
   const router = useRouter();
-  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   const {
     register,
@@ -49,7 +47,6 @@ export function LoginForm({
   });
 
   const onSubmit = async (values: LoginFormValues) => {
-    setUnverifiedEmail(null);
     try {
       const { id } = await signInUserWithEmailAndPasswordAsync({
         email: values.email,
@@ -64,9 +61,6 @@ export function LoginForm({
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "Failed to login";
-      if (message.toLowerCase().includes("verify your email")) {
-        setUnverifiedEmail(values.email);
-      }
       toast.error(message);
     }
   };
@@ -131,19 +125,17 @@ export function LoginForm({
                   </FieldDescription>
                 )}
               </Field>
-              {unverifiedEmail && (
-                <Field>
-                  <FieldDescription className="rounded-md border border-border bg-muted/50 p-3 text-center">
-                    Your email isn&apos;t verified yet.{" "}
-                    <Link
-                      href={`/resend-verification?email=${encodeURIComponent(unverifiedEmail)}`}
-                      className="font-medium underline underline-offset-4"
-                    >
-                      Resend verification email
-                    </Link>
-                  </FieldDescription>
-                </Field>
-              )}
+              <Field>
+                <FieldDescription className="text-center text-sm">
+                  Haven&apos;t verified your email?{" "}
+                  <Link
+                    href="/resend-verification"
+                    className="underline underline-offset-4"
+                  >
+                    Resend verification email
+                  </Link>
+                </FieldDescription>
+              </Field>
               <Field>
                 <Button type="submit" disabled={isPending}>
                   {isPending ? "Logging in..." : "Login"}

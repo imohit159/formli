@@ -6,7 +6,7 @@ import React, { useState } from "react";
 import { Toaster } from "~/components/ui/sonner";
 
 import { trpc } from "~/trpc/client";
-import { createTRPCHttpBatchClientClient } from "~/trpc/create-client";
+import { createTRPCHttpBatchClientClient, authRetryLink } from "~/trpc/create-client";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,7 +20,10 @@ const queryClient = new QueryClient({
 export const GlobalProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [trpcClient] = useState(() =>
     trpc.createClient({
-      links: [createTRPCHttpBatchClientClient()],
+      links: [
+        authRetryLink(),               // catches 401, refreshes, retries
+        createTRPCHttpBatchClientClient(), // actual transport
+      ],
     }),
   );
   return (

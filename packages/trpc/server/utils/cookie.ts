@@ -1,10 +1,6 @@
 import type { CookieOptions, Request, Response } from "express";
+import { ONE_MINUTE_MS, ONE_WEEK_MS } from "@repo/services/utils/time";
 import { TRPCContext } from "../context";
-
-const ONE_MINUTE = 60;
-const ONE_HOUR = 60 * ONE_MINUTE;
-const ONE_DAY = 24 * ONE_HOUR;
-const ONE_WEEK = 7 * ONE_DAY;
 
 
 const ACCESS_TOKEN_COOKIE = "access_token";
@@ -49,14 +45,14 @@ export function clearCookieFactory(res: Response) {
 export function setAccessTokenCookie(ctx: TRPCContext, accessToken: string) {
     ctx.createCookie(ACCESS_TOKEN_COOKIE, accessToken, {
         ...defaultCookieOptions,
-        maxAge: 15 * ONE_MINUTE * 1000 // in miliseconds
+        maxAge: 15 * ONE_MINUTE_MS,
     });
 }
 
 export function setRefreshTokenCookie(ctx: TRPCContext, refreshToken: string) {
     ctx.createCookie(REFRESH_TOKEN_COOKIE, refreshToken, {
         ...defaultCookieOptions,
-        maxAge: ONE_WEEK * 1000 // in milliseconds
+        maxAge: ONE_WEEK_MS,
     });
 }
 

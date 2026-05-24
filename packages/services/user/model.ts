@@ -22,7 +22,7 @@ export type CreateUserWithEmailAndPasswordInputType = z.infer<
 >;
 
 export const createUserWithEmailAndPasswordOutputSchema = z.object({
-  id: z.string().describe("id of the user created"),
+  message: z.string().describe("Confirmation message shown after signup"),
 });
 
 export type CreateUserWithEmailAndPasswordOutputType = z.infer<

@@ -2,7 +2,6 @@
 
 import { useForm } from "react-hook-form";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useResendVerificationEmail } from "~/hooks/api/auth";
 import { cn } from "~/lib/utils";
@@ -30,10 +29,6 @@ export function ResendVerificationForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const searchParams = useSearchParams();
-  const emailFromQuery = searchParams.get("email") ?? "";
-  const isPostSignup = searchParams.get("sent") === "1";
-
   const { resendVerificationEmailAsync, isPending } = useResendVerificationEmail();
 
   const {
@@ -42,7 +37,7 @@ export function ResendVerificationForm({
     formState: { errors },
   } = useForm<ResendVerificationFormValues>({
     defaultValues: {
-      email: emailFromQuery,
+      email: "",
     },
   });
 
@@ -63,13 +58,9 @@ export function ResendVerificationForm({
     <div className={cn("flex w-full flex-col gap-6", className)} {...props}>
       <Card className="w-full">
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">
-            {isPostSignup ? "Check your email" : "Resend verification email"}
-          </CardTitle>
+          <CardTitle className="text-xl">Resend verification email</CardTitle>
           <CardDescription>
-            {isPostSignup
-              ? "We sent a verification link to your email. Didn't get it? Enter your email below to send another."
-              : "Enter your email and we'll send you a new verification link."}
+            Enter your email and we&apos;ll send you a new verification link.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -81,6 +72,7 @@ export function ResendVerificationForm({
                   id="email"
                   type="email"
                   placeholder="m@example.com"
+                  autoComplete="email"
                   {...register("email", { required: "Email is required" })}
                 />
                 {errors.email && (

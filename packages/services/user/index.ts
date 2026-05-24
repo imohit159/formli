@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { db, eq } from "@repo/database";
+import { db, eq, and, isNull, gt } from "@repo/database";
 import { credentialsTable, sessionsTable, usersTable } from "@repo/database/schema";
 import { env } from "../env";
 import { googleOAuth2Client } from "../clients/google-oauth";
@@ -18,17 +18,16 @@ import {
   generatePasswordHash,
   generatePasswordResetToken,
   generateRefreshTokenHash,
+  hashOpaqueToken,
   verifyPasswordHash,
 } from "../utils/hash";
 import { sendPasswordResetEmail, sendVerificationEmail } from "../email";
+import { ONE_DAY_MS, ONE_HOUR_MS, ONE_WEEK_MS } from "../utils/time";
 
+const SIGNUP_SUCCESS_MESSAGE =
+  "Account created successfully. Please check your inbox to verify your account.";
 
-
-const ONE_MINUTE = 60;
-const ONE_HOUR = 60 * ONE_MINUTE;
-const ONE_DAY = 24 * ONE_HOUR;
-const ONE_WEEK = 7 * ONE_DAY;
-
+const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
 
 /**
  * User service class to handle user related operations
@@ -112,63 +111,78 @@ class UserService {
     await db.insert(sessionsTable).values({
       userId,
       refreshTokenHash,
-      expiresAt: new Date(Date.now() + ONE_WEEK), // 7 days
+      expiresAt: new Date(Date.now() + ONE_WEEK_MS),
     });
 
     return { accessToken, refreshToken };
   }
 
 
+  private async sendEmailVerificationLink(userId: string, userEmail: string) {
+    const rawToken = generateEmailVerificationToken();
+    const emailVerificationTokenExpiresAt = new Date(Date.now() + ONE_DAY_MS);
+
+    await db
+      .update(usersTable)
+      .set({
+        emailVerificationToken: hashOpaqueToken(rawToken),
+        emailVerificationTokenExpiresAt,
+      })
+      .where(eq(usersTable.id, userId));
+
+    await sendVerificationEmail({ email: userEmail, token: rawToken });
+  }
+
   /**
    * Create a new user with email and password
-   * @param payload Payload containing user information
-   * @returns {Promise<{ id: string; accessToken: string; refreshToken: string }>}
    */
   public async createUserWithEmailAndPassword(payload: CreateUserWithEmailAndPasswordInputType) {
     const { fullName, email, password } = payload;
 
-    // 1. check if user already exists or not -> creat a private helper method in the service
     const existingUser = await this.getUserByEmail(email);
     if (existingUser) {
-      throw new Error(`User with this email ${email} already exists`);
+      if (!existingUser.emailVerifiedAt) {
+        const credentials = await this.getUserCredentialsById(existingUser.id);
+        if (credentials) {
+          await this.sendEmailVerificationLink(existingUser.id, existingUser.email);
+        }
+      }
+      return { message: SIGNUP_SUCCESS_MESSAGE };
     }
 
-    // 2. create salt and hash password
-    const salt = crypto.randomBytes(16).toString("hex");
-    const hash = await generatePasswordHash(salt, password);
+    const passwordHash = await generatePasswordHash(password);
+    const rawVerificationToken = generateEmailVerificationToken();
+    const emailVerificationTokenExpiresAt = new Date(Date.now() + ONE_DAY_MS);
 
-    // 3. generate email verification token + expiry
-    const emailVerificationToken = generateEmailVerificationToken();
-    const emailVerificationTokenExpiresAt = new Date(Date.now() + ONE_DAY); // 1 day
-
-    // 4. insert user into the users table
-    const { userId, userEmail } = await db.transaction(async (tx) => {
+    const userEmail = await db.transaction(async (tx) => {
       const [user] = await tx
         .insert(usersTable)
         .values({
-          fullName, email,
-          emailVerificationToken,
+          fullName,
+          email,
+          emailVerificationToken: hashOpaqueToken(rawVerificationToken),
           emailVerificationTokenExpiresAt,
         })
         .returning({ id: usersTable.id, email: usersTable.email });
 
       if (!user) throw new Error("Failed to create user");
 
-      const [credentials] = await tx.insert(credentialsTable).values({
-        userId: user.id,
-        passwordHash: hash,
-        salt,
-      }).returning({ id: credentialsTable.id });
+      const [credentials] = await tx
+        .insert(credentialsTable)
+        .values({
+          userId: user.id,
+          passwordHash,
+        })
+        .returning({ id: credentialsTable.id });
 
       if (!credentials) throw new Error("Failed to create credentials");
 
-      return { userId: user.id, userEmail: user.email };
+      return user.email;
     });
 
-    // 5. send verification email — outside transaction, non-critical
-    await sendVerificationEmail({ email: userEmail, token: emailVerificationToken });
+    await sendVerificationEmail({ email: userEmail, token: rawVerificationToken });
 
-    return { id: userId, };
+    return { message: SIGNUP_SUCCESS_MESSAGE };
   }
 
 
@@ -180,24 +194,19 @@ class UserService {
   public async signInUserWithEmailAndPassword(payload: SignInUserWithEmailAndPasswordInputType) {
     const { email, password } = payload;
 
-    // 1. check user exists or not 
     const existingUser = await this.getUserByEmail(email);
     if (!existingUser) {
-      throw new Error("Invalid email or password");
+      throw new Error(INVALID_CREDENTIALS_MESSAGE);
     }
-    // 2. check email is verified or not
-    if (!existingUser.emailVerifiedAt) {
-      throw new Error("Please verify your email before signing in");
-    }
-    // 3. check user has credentials — might be an OAuth only user
+
     const credentials = await this.getUserCredentialsById(existingUser.id);
-    if (!credentials) {
-      throw new Error("Invalid authentication method, try OAuth");
+    if (!credentials || !existingUser.emailVerifiedAt) {
+      throw new Error(INVALID_CREDENTIALS_MESSAGE);
     }
-    // 4. verify password
-    const isValidPassword = await verifyPasswordHash(credentials.passwordHash, credentials.salt, password);
+
+    const isValidPassword = await verifyPasswordHash(credentials.passwordHash, password);
     if (!isValidPassword) {
-      throw new Error("Invalid Email or password");
+      throw new Error(INVALID_CREDENTIALS_MESSAGE);
     }
 
     const { accessToken, refreshToken } = await this.createSession(existingUser.id);
@@ -214,7 +223,7 @@ class UserService {
     const result = await db
       .select()
       .from(usersTable)
-      .where(eq(usersTable.emailVerificationToken, token));
+      .where(eq(usersTable.emailVerificationToken, hashOpaqueToken(token)));
 
     if (!result || result.length === 0) {
       throw new Error("Invalid or expired verification link");
@@ -250,37 +259,26 @@ class UserService {
    */
   public async resendVerificationEmail(payload: ResendVerificationEmailInputType) {
     const { email } = payload;
-    const successMessage =
+    const genericMessage =
       "If an account with this email exists and is not verified, we've sent a new verification link.";
 
     const user = await this.getUserByEmail(email);
     if (!user) {
-      return { message: successMessage };
+      return { message: genericMessage };
     }
 
     if (user.emailVerifiedAt) {
-      throw new Error("This email is already verified. You can sign in.");
+      return { message: "This email is already verified. You can sign in." };
     }
 
     const credentials = await this.getUserCredentialsById(user.id);
     if (!credentials) {
-      return { message: successMessage };
+      return { message: genericMessage };
     }
 
-    const emailVerificationToken = generateEmailVerificationToken();
-    const emailVerificationTokenExpiresAt = new Date(Date.now() + ONE_DAY);
+    await this.sendEmailVerificationLink(user.id, user.email);
 
-    await db
-      .update(usersTable)
-      .set({
-        emailVerificationToken,
-        emailVerificationTokenExpiresAt,
-      })
-      .where(eq(usersTable.id, user.id));
-
-    await sendVerificationEmail({ email: user.email, token: emailVerificationToken });
-
-    return { message: successMessage };
+    return { message: "We've sent a new verification link. Check your inbox." };
   }
 
   /**
@@ -301,18 +299,18 @@ class UserService {
       return { message: successMessage };
     }
 
-    const passwordResetToken = generatePasswordResetToken();
-    const passwordResetTokenExpiresAt = new Date(Date.now() + ONE_HOUR);
+    const rawResetToken = generatePasswordResetToken();
+    const passwordResetTokenExpiresAt = new Date(Date.now() + ONE_HOUR_MS);
 
     await db
       .update(credentialsTable)
       .set({
-        passwordResetToken,
+        passwordResetToken: hashOpaqueToken(rawResetToken),
         passwordResetTokenExpiresAt,
       })
       .where(eq(credentialsTable.userId, user.id));
 
-    await sendPasswordResetEmail({ email: user.email, token: passwordResetToken });
+    await sendPasswordResetEmail({ email: user.email, token: rawResetToken });
 
     return { message: successMessage };
   }
@@ -326,7 +324,7 @@ class UserService {
     const result = await db
       .select()
       .from(credentialsTable)
-      .where(eq(credentialsTable.passwordResetToken, token));
+      .where(eq(credentialsTable.passwordResetToken, hashOpaqueToken(token)));
 
     if (!result || result.length === 0) {
       throw new Error("Invalid or expired password reset link");
@@ -341,15 +339,13 @@ class UserService {
       throw new Error("Password reset link has expired");
     }
 
-    const salt = crypto.randomBytes(16).toString("hex");
-    const passwordHash = await generatePasswordHash(salt, password);
+    const passwordHash = await generatePasswordHash(password);
 
     await db.transaction(async (tx) => {
       await tx
         .update(credentialsTable)
         .set({
           passwordHash,
-          salt,
           passwordResetToken: null,
           passwordResetTokenExpiresAt: null,
         })
@@ -359,6 +355,56 @@ class UserService {
     });
 
     return { message: "Password reset successfully. You can sign in with your new password." };
+  }
+
+  /**
+   * Rotate a refresh token — validate the session, issue a new access token
+   * and a new refresh token, then update the session in place.
+   * @param refreshToken Raw (unhashed) refresh token read from the cookie
+   */
+  public async refreshTokens(refreshToken: string) {
+    // 1. hash the incoming token with the same HMAC used at session creation
+    const refreshTokenHash = generateRefreshTokenHash(refreshToken);
+
+    // 2. find a valid, non-revoked, non-expired session
+    const result = await db
+      .select()
+      .from(sessionsTable)
+      .where(
+        and(
+          eq(sessionsTable.refreshTokenHash, refreshTokenHash),
+          isNull(sessionsTable.revokedAt),
+          gt(sessionsTable.expiresAt, new Date()),
+        ),
+      );
+
+    if (!result || result.length === 0) {
+      throw new Error("Invalid or expired refresh token");
+    }
+
+    const session = result[0]!;
+
+    // 3. issue a fresh short-lived access token
+    const accessToken = JWT.sign(
+      { id: session.userId },
+      env.JWT_SECRET_ACCESS,
+      { expiresIn: env.JWT_ACCESS_TOKEN_EXPIRY as JWT.SignOptions["expiresIn"] },
+    );
+
+    // 4. generate a new refresh token
+    const newRefreshToken = crypto.randomBytes(64).toString("hex");
+    const newRefreshTokenHash = generateRefreshTokenHash(newRefreshToken);
+
+    // 5. rotate in place — old hash is replaced, session window extended
+    await db
+      .update(sessionsTable)
+      .set({
+        refreshTokenHash: newRefreshTokenHash,
+        expiresAt: new Date(Date.now() + ONE_WEEK_MS),
+      })
+      .where(eq(sessionsTable.id, session.id));
+
+    return { accessToken, refreshToken: newRefreshToken };
   }
 
   public async createUserWithGoogleAuth() { }

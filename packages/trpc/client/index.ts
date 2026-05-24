@@ -8,3 +8,4 @@ export type RouterInputs = inferRouterInputs<ServerRouter>;
 export type { ServerRouter } from "../server";
 
 export * from "@trpc/client";
+export { observable } from "@trpc/server/observable";

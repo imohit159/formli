@@ -15,7 +15,8 @@ import {
   resetPasswordWithTokenInputSchema,
   resetPasswordWithTokenOutputSchema,
 } from "@repo/services/user/model";
-import { publicProcedure, router } from "../../trpc";
+import { ONE_HOUR_MS, ONE_MINUTE_MS } from "@repo/services/utils/time";
+import { publicProcedure, rateLimitedProcedure, router } from "../../trpc";
 import { generatePath } from "../../utils/path-generator";
 import { setAuthCookies } from "../../utils/cookie";
 
@@ -32,7 +33,11 @@ export const authRouter = router({
       return supportedMethods;
     }),
 
-  createUserWithEmailAndPassword: publicProcedure
+  createUserWithEmailAndPassword: rateLimitedProcedure({
+    keyPrefix: "signup",
+    limit: 5,
+    windowMs: ONE_HOUR_MS,
+  })
     .meta({
       openapi: { method: "POST", path: getPath("/create-with-email-and-password"), tags: TAGS },
     })
@@ -40,16 +45,19 @@ export const authRouter = router({
     .output(createUserWithEmailAndPasswordOutputSchema)
     .mutation(async ({ input }) => {
       const { fullName, email, password } = input;
-      const { id } = await userService.createUserWithEmailAndPassword({
+      return await userService.createUserWithEmailAndPassword({
         fullName,
         email,
         password,
       });
-      return { id };
     }),
 
 
-  signInUserWithEmailAndPassword: publicProcedure
+  signInUserWithEmailAndPassword: rateLimitedProcedure({
+    keyPrefix: "signIn",
+    limit: 10,
+    windowMs: 15 * ONE_MINUTE_MS,
+  })
     .meta({
       openapi: { method: "POST", path: getPath("/login-with-email-and-password"), tags: TAGS },
     })
@@ -65,7 +73,11 @@ export const authRouter = router({
       return { id };
     }),
 
-  verifyEmailWithToken: publicProcedure
+  verifyEmailWithToken: rateLimitedProcedure({
+    keyPrefix: "verifyEmail",
+    limit: 20,
+    windowMs: ONE_HOUR_MS,
+  })
     .meta({
       openapi: { method: "POST", path: getPath("/verify-email"), tags: TAGS },
     })
@@ -76,7 +88,15 @@ export const authRouter = router({
       return { id };
     }),
 
-  resendVerificationEmail: publicProcedure
+  resendVerificationEmail: rateLimitedProcedure({
+    keyPrefix: "resendVerification",
+    limit: 3,
+    windowMs: ONE_HOUR_MS,
+    getKeySuffix: (input) =>
+      typeof input === "object" && input !== null && "email" in input
+        ? String((input as { email: string }).email)
+        : "",
+  })
     .meta({
       openapi: { method: "POST", path: getPath("/resend-verification-email"), tags: TAGS },
     })
@@ -86,7 +106,15 @@ export const authRouter = router({
       return await userService.resendVerificationEmail(input);
     }),
 
-  requestPasswordReset: publicProcedure
+  requestPasswordReset: rateLimitedProcedure({
+    keyPrefix: "requestPasswordReset",
+    limit: 3,
+    windowMs: ONE_HOUR_MS,
+    getKeySuffix: (input) =>
+      typeof input === "object" && input !== null && "email" in input
+        ? String((input as { email: string }).email)
+        : "",
+  })
     .meta({
       openapi: { method: "POST", path: getPath("/request-password-reset"), tags: TAGS },
     })
@@ -96,7 +124,11 @@ export const authRouter = router({
       return await userService.requestPasswordReset(input);
     }),
 
-  resetPasswordWithToken: publicProcedure
+  resetPasswordWithToken: rateLimitedProcedure({
+    keyPrefix: "resetPassword",
+    limit: 20,
+    windowMs: ONE_HOUR_MS,
+  })
     .meta({
       openapi: { method: "POST", path: getPath("/reset-password"), tags: TAGS },
     })

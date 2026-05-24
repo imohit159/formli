@@ -1,8 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRequestPasswordReset } from "~/hooks/api/auth";
 import { cn } from "~/lib/utils";
@@ -30,9 +30,7 @@ export function ForgotPasswordForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const emailFromQuery = searchParams.get("email") ?? "";
+  const [requestSent, setRequestSent] = useState(false);
 
   const { requestPasswordResetAsync, isPending } = useRequestPasswordReset();
 
@@ -42,7 +40,7 @@ export function ForgotPasswordForm({
     formState: { errors },
   } = useForm<ForgotPasswordFormValues>({
     defaultValues: {
-      email: emailFromQuery,
+      email: "",
     },
   });
 
@@ -52,9 +50,7 @@ export function ForgotPasswordForm({
         email: values.email,
       });
       toast.success(message);
-      router.push(
-        `/forgot-password?email=${encodeURIComponent(values.email)}&sent=1`
-      );
+      setRequestSent(true);
     } catch (error: unknown) {
       const errorMessage =
         error instanceof Error ? error.message : "Failed to send password reset email";
@@ -62,17 +58,15 @@ export function ForgotPasswordForm({
     }
   };
 
-  const isPostRequest = searchParams.get("sent") === "1";
-
-  if (isPostRequest) {
+  if (requestSent) {
     return (
       <div className={cn("flex w-full flex-col gap-6", className)} {...props}>
         <Card className="w-full">
           <CardHeader className="text-center">
             <CardTitle className="text-xl">Check your email</CardTitle>
             <CardDescription>
-              If an account exists for {emailFromQuery || "that address"}, we sent a password
-              reset link. The link expires in 1 hour.
+              If an account exists for that address, we sent a password reset link. The
+              link expires in 1 hour.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -82,12 +76,13 @@ export function ForgotPasswordForm({
               </Button>
               <FieldDescription className="text-center">
                 Didn&apos;t receive it?{" "}
-                <Link
-                  href={`/forgot-password?email=${encodeURIComponent(emailFromQuery)}`}
+                <button
+                  type="button"
                   className="underline-offset-4 hover:underline"
+                  onClick={() => setRequestSent(false)}
                 >
                   Try again
-                </Link>
+                </button>
               </FieldDescription>
             </FieldGroup>
           </CardContent>
@@ -114,6 +109,7 @@ export function ForgotPasswordForm({
                   id="email"
                   type="email"
                   placeholder="m@example.com"
+                  autoComplete="email"
                   {...register("email", { required: "Email is required" })}
                 />
                 {errors.email && (

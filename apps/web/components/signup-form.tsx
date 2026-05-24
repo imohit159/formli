@@ -39,6 +39,7 @@ export function SignupForm({
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<SignupFormValues>({
     defaultValues: {
@@ -51,19 +52,17 @@ export function SignupForm({
 
   const onSubmit = async (values: SignupFormValues) => {
     try {
-      const { id } = await createUserWithEmailAndPasswordAsync({
+      const { message } = await createUserWithEmailAndPasswordAsync({
         email: values.email,
         fullName: values.name,
         password: values.password,
       });
-      if (id) {
-        setSignupSuccess({ email: values.email });
-        toast.success("Please verify your email to continue");
-      } else {
-        toast.error("Failed to create user");
-      }
-    } catch (error: any) {
-      toast.error(error.message || "Failed to create user");
+      setSignupSuccess({ email: values.email });
+      toast.success(message);
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to create user";
+      toast.error(errorMessage);
     }
   };
 
@@ -97,7 +96,7 @@ export function SignupForm({
               <FieldDescription className="text-center">
                 Didn&apos;t receive the email?{" "}
                 <Link
-                  href={`/resend-verification?email=${encodeURIComponent(signupSuccess.email)}`}
+                  href="/resend-verification"
                   className="font-medium text-foreground underline underline-offset-4"
                 >
                   Resend verification email

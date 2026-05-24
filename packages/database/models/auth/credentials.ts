@@ -10,7 +10,6 @@ export const credentialsTable = pgTable("credentials", {
         .references(() => usersTable.id, { onDelete: "cascade" }),
 
     passwordHash: text("password_hash").notNull(),
-    salt: text("salt").notNull(),
 
     // password reset
     passwordResetToken: text("password_reset_token"),
