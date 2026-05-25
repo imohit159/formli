@@ -1,7 +1,7 @@
 "use client"
 
 import { useForm } from "react-hook-form"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
 import { useLogin } from "~/hooks/api/auth"
@@ -34,6 +34,8 @@ export function LoginForm({
 }: React.ComponentProps<"div">) {
   const { signInUserWithEmailAndPasswordAsync, isPending } = useLogin();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get("redirect") ?? "/dashboard";
 
   const {
     register,
@@ -54,7 +56,7 @@ export function LoginForm({
       });
       if (id) {
         toast.success("Logged in successfully");
-        router.push("/");
+        router.push(redirectTo.startsWith("/") ? redirectTo : "/dashboard");
       } else {
         toast.error("Failed to login");
       }

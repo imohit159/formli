@@ -2,7 +2,7 @@ import { db, eq } from "@repo/database";
 import { credentialsTable, usersTable } from "@repo/database/schema";
 import { env } from "../env";
 import { googleOAuth2Client } from "../clients/google-oauth";
-import SessionService from "../session";
+import { sessionService } from "../index";
 import {
   GetAuthenticationMethodOutputType,
   CreateUserWithEmailAndPasswordInputType,
@@ -31,6 +31,7 @@ const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
  * User service class to handle user related operations
  */
 class UserService {
+
   /**
    * Get all the authentication methods supported by the service
    * @returns {Promise<ReadonlyArray<GetAuthenticationMethodOutputType>>}
@@ -177,7 +178,7 @@ class UserService {
       throw new Error(INVALID_CREDENTIALS_MESSAGE);
     }
 
-    const { accessToken, refreshToken } = await new SessionService().createSession(existingUser.id);
+    const { accessToken, refreshToken } = await sessionService.createSession(existingUser.id);
 
     return { id: existingUser.id, accessToken, refreshToken };
   }
@@ -318,7 +319,7 @@ class UserService {
       })
       .where(eq(credentialsTable.id, credentials.id));
 
-    await new SessionService().revokeAllSessions(credentials.userId);
+    await sessionService.revokeAllSessions(credentials.userId);
 
     return { message: "Password reset successfully. You can sign in with your new password." };
   }

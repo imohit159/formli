@@ -4,6 +4,7 @@
   "scripts": {
     "db:migrate": "dotenv -- drizzle-kit migrate",
     "db:generate": "dotenv -- drizzle-kit generate",
+    "db:seed:themes": "dotenv -- tsx seed/themes.ts",
     "dev": "dotenv -- drizzle-kit studio"
   },
   "devDependencies": {
