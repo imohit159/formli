@@ -51,17 +51,6 @@ const formConfigBaseObject = z.object({
   password: z.string().min(4).max(128).optional(),
 });
 
-const formConfigRefinement = (data: any, ctx: z.RefinementCtx) => {
-  if (data.themeId && data.customTheme) {
-    ctx.addIssue({
-      code: "custom",
-      message: "Use either themeId or customTheme, not both",
-      path: ["customTheme"],
-    });
-  }
-};
-
-
 //* create form schemas
 export const createFormInputSchema = formConfigBaseObject
   .extend({
@@ -70,8 +59,7 @@ export const createFormInputSchema = formConfigBaseObject
     slug: formSlugSchema.optional(),
     visibility: formVisibilitySchema.default("unlisted"),
     fields: formFieldsSchema.default([]),
-  })
-  .superRefine(formConfigRefinement);
+  });
 
 export type CreateFormInputType = z.infer<typeof createFormInputSchema>;
 
@@ -149,8 +137,7 @@ export const updateFormInputSchema = formConfigBaseObject
     visibility: formVisibilitySchema.optional(),
     fields: formFieldsSchema.optional(),
     password: z.string().min(4).max(128).nullable().optional(),
-  })
-  .superRefine(formConfigRefinement);
+  });
 
 export type UpdateFormInputType = z.infer<typeof updateFormInputSchema>;
 

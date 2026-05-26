@@ -55,11 +55,6 @@ export const fieldsTable = pgTable(
   },
   (table) => [
     index("fields_form_id_idx").on(table.formId),
-    uniqueIndex("fields_form_id_page_order_unique").on(
-      table.formId,
-      table.pageNumber,
-      table.orderIndex,
-    ),
   ],
 );
 

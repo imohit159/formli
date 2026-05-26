@@ -2,7 +2,6 @@ import { db, eq } from "@repo/database";
 import { credentialsTable, usersTable } from "@repo/database/schema";
 import { env } from "../env";
 import { googleOAuth2Client } from "../clients/google-oauth";
-import { sessionService } from "../index";
 import {
   GetAuthenticationMethodOutputType,
   CreateUserWithEmailAndPasswordInputType,
@@ -18,9 +17,10 @@ import {
   generatePasswordResetToken,
   hashOpaqueToken,
   verifyPasswordHash,
-} from "./utils/hash";
+} from "../utils/hash";
 import { sendPasswordResetEmail, sendVerificationEmail } from "../email";
-import { ONE_DAY_MS, ONE_HOUR_MS } from "./utils/time";
+import { ONE_DAY_MS, ONE_HOUR_MS } from "../utils/time";
+import SessionService from "../session";
 
 const SIGNUP_SUCCESS_MESSAGE =
   "Account created successfully. Please check your inbox to verify your account.";
@@ -31,6 +31,9 @@ const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
  * User service class to handle user related operations
  */
 class UserService {
+
+  constructor(private readonly sessionService: SessionService) {
+  }
 
   /**
    * Get all the authentication methods supported by the service
@@ -178,7 +181,7 @@ class UserService {
       throw new Error(INVALID_CREDENTIALS_MESSAGE);
     }
 
-    const { accessToken, refreshToken } = await sessionService.createSession(existingUser.id);
+    const { accessToken, refreshToken } = await this.sessionService.createSession(existingUser.id);
 
     return { id: existingUser.id, accessToken, refreshToken };
   }
@@ -319,7 +322,7 @@ class UserService {
       })
       .where(eq(credentialsTable.id, credentials.id));
 
-    await sessionService.revokeAllSessions(credentials.userId);
+    await this.sessionService.revokeAllSessions(credentials.userId);
 
     return { message: "Password reset successfully. You can sign in with your new password." };
   }

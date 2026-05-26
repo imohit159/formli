@@ -18,8 +18,6 @@ export const FORM_FIELD_TYPES = [
   "rating",
   "date",
   "yes_no",
-  "select",
-  "multiple_choice",
   "ranking",
 ] as const;
 export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];

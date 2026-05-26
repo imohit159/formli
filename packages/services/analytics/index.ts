@@ -6,6 +6,7 @@ import {
 } from "@repo/database/schema";
 import { getFormAvailability } from "../form/utils/availability";
 import type { RecordFormAnalyticsEventInputType } from "./model";
+import FormService from "../form";
 
 type DbExecutor = Pick<typeof db, "select" | "insert" | "update">;
 
@@ -13,6 +14,12 @@ type DbExecutor = Pick<typeof db, "select" | "insert" | "update">;
  * Form analytics service class to handle form view and submission analytics
  */
 class FormAnalyticsService {
+  constructor(private readonly formService: FormService) {
+  }
+
+  /**
+   * Get a published form by its ID
+   */
   private async getPublishedFormById(formId: string) {
     const result = await db.select().from(formsTable).where(eq(formsTable.id, formId)).limit(1);
     const existingForm = result[0];
@@ -29,6 +36,9 @@ class FormAnalyticsService {
     return existingForm;
   }
 
+  /**
+   * Ensure an analytics summary row exists for a form
+   */
   private async ensureAnalyticsSummaryRowForForm(formId: string, executor: DbExecutor = db) {
     const existingSummary = await executor
       .select({ id: formAnalyticsSummaryTable.id })
@@ -43,6 +53,9 @@ class FormAnalyticsService {
     await executor.insert(formAnalyticsSummaryTable).values({ formId });
   }
 
+  /**
+   * Check if a visitor has viewed a form before
+   */
   private async hasVisitorViewedFormBefore(
     formId: string,
     ipAddress: string,
@@ -65,6 +78,9 @@ class FormAnalyticsService {
     return priorViewEvents.length > 0;
   }
 
+  /**
+   * Get the start time for a form session
+   */
   private async getSessionStartTimeForForm(
     formId: string,
     sessionId: string,

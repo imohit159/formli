@@ -1,15 +1,20 @@
 import { and, db, desc, eq, ne } from "@repo/database";
 import { formsTable, type SelectForm } from "@repo/database/schema";
-import { fieldService, themeService } from "../index";
 import { generatePasswordHash } from "../utils/hash";
 import type { FormStatus, FormVisibilityMode } from "./constants";
 import type { CreateFormInputType, UpdateFormInputType } from "./model";
 import { appendSlugSuffix, slugifyTitle } from "./utils/slug";
 
+import FieldService from "../field";
+import ThemeService from "../theme";
+
 /**
  * Form service class to handle form lifecycle and configuration
  */
 class FormService {
+  constructor(private readonly fieldService: FieldService, private readonly themeService: ThemeService) {
+  }
+
   private buildFormInsertValues(
     userId: string,
     payload: {
@@ -48,7 +53,7 @@ class FormService {
   private async buildFormSummary(existingForm: SelectForm, fieldCount: number) {
     const themeTypesById =
       existingForm.themeId != null
-        ? await themeService.getThemesTypeMap([existingForm.themeId])
+        ? await this.themeService.getThemesTypeMap([existingForm.themeId])
         : new Map<string, import("../theme/model").ThemeType>();
 
     return {
@@ -126,15 +131,15 @@ class FormService {
    */
   public async createForm(userId: string, payload: CreateFormInputType) {
     const { title, description, visibility, fields } = payload;
-    const normalizedFormFields = fieldService.normalizeFormFields(fields);
+    const normalizedFormFields = this.fieldService.normalizeFormFields(fields);
     const baseSlug = payload.slug ?? slugifyTitle(title);
     const uniqueSlug = await this.resolveUniqueSlugForUser(userId, baseSlug);
-    themeService.assertExclusiveThemeInput(payload.themeId, payload.customTheme);
-    const defaultThemeId = await themeService.getDefaultThemeId();
+    this.themeService.assertExclusiveThemeInput(payload.themeId, payload.customTheme);
+    const defaultThemeId = await this.themeService.getDefaultThemeId();
     const passwordHash = payload.password ? await generatePasswordHash(payload.password) : null;
 
     const createdFormId = await db.transaction(async (tx) => {
-      const resolvedThemeId = await themeService.resolveFormThemeId(
+      const resolvedThemeId = await this.themeService.resolveFormThemeId(
         userId,
         {
           themeId: payload.themeId,
@@ -168,7 +173,7 @@ class FormService {
         throw new Error("Failed to create form");
       }
 
-      await fieldService.insertFieldsForForm(createdForm.id, normalizedFormFields, tx);
+      await this.fieldService.insertFieldsForForm(createdForm.id, normalizedFormFields, tx);
       return createdForm.id;
     });
 
@@ -196,7 +201,7 @@ class FormService {
       .where(and(...formConditions))
       .orderBy(desc(formsTable.updatedAt), desc(formsTable.createdAt));
 
-    const fieldCountsByFormId = await fieldService.getFieldCountsByFormIds(
+    const fieldCountsByFormId = await this.fieldService.getFieldCountsByFormIds(
       userForms.map((form) => form.id),
     );
 
@@ -214,9 +219,9 @@ class FormService {
    */
   public async getFormById(userId: string, formId: string) {
     const existingForm = await this.getFormByUserIdAndFormId(userId, formId);
-    const formFields = await fieldService.getFieldsByFormId(formId);
+    const formFields = await this.fieldService.getFieldsByFormId(formId);
     const formTheme = existingForm.themeId
-      ? await themeService.getThemeSummaryById(existingForm.themeId)
+      ? await this.themeService.getThemeSummaryById(existingForm.themeId)
       : null;
 
     return {
@@ -286,7 +291,7 @@ class FormService {
     }
 
     await db.transaction(async (tx) => {
-      const resolvedThemeId = await themeService.applyFormThemeUpdate(
+      const resolvedThemeId = await this.themeService.applyFormThemeUpdate(
         userId,
         existingForm.themeId,
         { themeId, customTheme },
@@ -301,9 +306,9 @@ class FormService {
         await tx.update(formsTable).set(formUpdates).where(eq(formsTable.id, formId));
       }
       if (hasFieldChanges) {
-        await fieldService.syncFieldsForForm(
+        await this.fieldService.syncFieldsForForm(
           formId,
-          fieldService.normalizeFormFields(fields!),
+          this.fieldService.normalizeFormFields(fields!),
           tx,
         );
       }
@@ -331,7 +336,7 @@ class FormService {
       throw new Error("Archived forms cannot be published");
     }
 
-    const formFieldCount = await fieldService.getFieldCountByFormId(formId);
+    const formFieldCount = await this.fieldService.getFieldCountByFormId(formId);
     if (formFieldCount === 0) {
       throw new Error("Add at least one field before publishing");
     }
@@ -345,7 +350,10 @@ class FormService {
       .where(eq(formsTable.id, formId))
       .returning({ id: formsTable.id, status: formsTable.status });
 
-    return { id: publishedForm!.id, status: publishedForm!.status };
+    if (!publishedForm) {
+      throw new Error("Failed to publish form");
+    }
+    return { id: publishedForm.id, status: publishedForm.status };
   }
 
   /**
@@ -364,7 +372,10 @@ class FormService {
       .where(eq(formsTable.id, formId))
       .returning({ id: formsTable.id, status: formsTable.status });
 
-    return { id: unpublishedForm!.id, status: unpublishedForm!.status };
+    if (!unpublishedForm) {
+      throw new Error("Failed to unpublish form");
+    }
+    return { id: unpublishedForm.id, status: unpublishedForm.status };
   }
 
   /**
@@ -379,7 +390,10 @@ class FormService {
       .where(eq(formsTable.id, formId))
       .returning({ id: formsTable.id, status: formsTable.status });
 
-    return { id: archivedForm!.id, status: archivedForm!.status };
+      if (!archivedForm) {
+        throw new Error("Failed to archive form");
+      }
+    return { id: archivedForm.id, status: archivedForm.status };
   }
 
   /**
@@ -387,8 +401,8 @@ class FormService {
    */
   public async duplicateForm(userId: string, formId: string) {
     const existingForm = await this.getFormByUserIdAndFormId(userId, formId);
-    const sourceFormFields = await fieldService.getFieldsByFormId(formId);
-    const duplicatedFormFields = fieldService.cloneFormFieldsWithNewIds(sourceFormFields);
+    const sourceFormFields = await this.fieldService.getFieldsByFormId(formId);
+    const duplicatedFormFields = this.fieldService.cloneFormFieldsWithNewIds(sourceFormFields);
     const baseSlug = appendSlugSuffix(existingForm.slug, 1);
     const uniqueSlug = await this.resolveUniqueSlugForUser(userId, baseSlug);
 
@@ -418,7 +432,7 @@ class FormService {
         throw new Error("Failed to duplicate form");
       }
 
-      await fieldService.insertFieldsForForm(duplicatedForm.id, duplicatedFormFields, tx);
+      await this.fieldService.insertFieldsForForm(duplicatedForm.id, duplicatedFormFields, tx);
       return duplicatedForm.id;
     });
 

@@ -11,7 +11,7 @@ export const themesTable = pgTable("themes", {
   type: themeTypeEnum("type").notNull(),
 
   name: text("name").notNull(),
-  category: themeCategoryEnum("category").notNull(),
+  category: themeCategoryEnum("category"),
   isPublic: boolean("is_public").notNull().default(true),
 
   bgColor: text("bg_color").notNull(),
