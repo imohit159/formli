@@ -114,6 +114,17 @@ export type ResetPasswordWithTokenOutputType = z.infer<
 >;
 
 
+//* get logged in user schemas
+export const getLoggedInUserOutputSchema = z.object({
+  id: z.uuid(),
+  fullName: z.string(),
+  email: z.email(),
+  emailVerifiedAt: z.date().nullable(),
+  profileImageUrl: z.string().nullable(),
+});
+export type GetLoggedInUserOutputType = z.infer<typeof getLoggedInUserOutputSchema>;
+
+
 //* generate user token payload schema
 export const generateUserTokenPayload = z.object({
   id: z.uuid("Invalid user id").describe("uuid of the logged in user"),

@@ -14,9 +14,10 @@ import {
   requestPasswordResetOutputSchema,
   resetPasswordWithTokenInputSchema,
   resetPasswordWithTokenOutputSchema,
+  getLoggedInUserOutputSchema,
 } from "@repo/services/user/model";
 import { ONE_HOUR_MS, ONE_MINUTE_MS } from "@repo/services/utils/time";
-import { publicProcedure, rateLimitedProcedure, router } from "../../trpc";
+import { publicProcedure, rateLimitedProcedure, router, protectedProcedure } from "../../trpc";
 import { generatePath } from "../../utils/path-generator";
 import { setAuthCookies } from "../../utils/cookie";
 
@@ -136,5 +137,14 @@ export const authRouter = router({
     .output(resetPasswordWithTokenOutputSchema)
     .mutation(async ({ input }) => {
       return await userService.resetPasswordWithToken(input);
+    }),
+
+  getMe: protectedProcedure
+    .meta({ openapi: { method: "GET", path: getPath("/me"), tags: TAGS } })
+    .input(zodUndefinedModel)
+    .output(getLoggedInUserOutputSchema)
+    .query(async ({ ctx }) => {
+      const { userId } = ctx;
+      return await userService.getLoggedInUser(userId);
     }),
 });

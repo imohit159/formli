@@ -10,6 +10,7 @@ import {
   ResendVerificationEmailInputType,
   RequestPasswordResetInputType,
   ResetPasswordWithTokenInputType,
+  GetLoggedInUserOutputType,
 } from "./model";
 import {
   generateEmailVerificationToken,
@@ -328,6 +329,29 @@ class UserService {
   }
 
   public async createUserWithGoogleAuth() { }
+
+  /**
+   * Get the logged in user details
+   * @param userId ID of the user
+   * @returns {Promise<GetLoggedInUserOutputType>}
+   */
+  public async getLoggedInUser(userId: string): Promise<GetLoggedInUserOutputType> {
+    const result = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+
+    if (!result || result.length === 0) {
+      throw new Error("User not found");
+    }
+
+    const user = result[0]!;
+
+    return {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      emailVerifiedAt: user.emailVerifiedAt,
+      profileImageUrl: user.profileImageUrl,
+    };
+  }
 }
 
 export default UserService;
