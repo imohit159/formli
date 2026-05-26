@@ -28,6 +28,9 @@ class FieldService {
     });
   }
 
+  /**
+   * Map a field definition to a database row
+   */
   private mapFieldDefinitionToRow(formId: string, field: FormFieldDefinitionType) {
     return {
       id: field.id,
@@ -43,6 +46,9 @@ class FieldService {
     };
   }
 
+  /**
+   * Map a database row to a field definition
+   */
   private mapRowToFieldDefinition(row: SelectField): FormFieldDefinitionType {
     return {
       id: row.id,

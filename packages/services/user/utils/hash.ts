@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import argon2 from "argon2";
-import { env } from "../env";
+import { env } from "../../env";
 
 
 // password hash and verify

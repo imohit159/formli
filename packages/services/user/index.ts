@@ -18,9 +18,9 @@ import {
   generatePasswordResetToken,
   hashOpaqueToken,
   verifyPasswordHash,
-} from "../utils/hash";
+} from "./utils/hash";
 import { sendPasswordResetEmail, sendVerificationEmail } from "../email";
-import { ONE_DAY_MS, ONE_HOUR_MS } from "../utils/time";
+import { ONE_DAY_MS, ONE_HOUR_MS } from "./utils/time";
 
 const SIGNUP_SUCCESS_MESSAGE =
   "Account created successfully. Please check your inbox to verify your account.";

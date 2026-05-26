@@ -37,10 +37,3 @@ export const formFieldDefinitionSchema = z.object({
 export type FormFieldDefinitionType = z.infer<typeof formFieldDefinitionSchema>;
 
 export const formFieldsSchema = z.array(formFieldDefinitionSchema);
-
-/** @deprecated Use formFieldDefinitionSchema */
-export const formFieldSchema = formFieldDefinitionSchema;
-/** @deprecated Use FormFieldDefinitionType */
-export type FormFieldDefinition = FormFieldDefinitionType;
-/** @deprecated Use formFieldOptionSchema */
-export const fieldOptionSchema = formFieldOptionSchema;
