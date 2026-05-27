@@ -1,10 +1,9 @@
-import Link from "next/link";
-import { api } from "~/trpc/server";
-import { Button } from "~/components/ui/button";
+import { HomeAuthPanel } from "~/components/landing/home-auth-panel";
 
-export default async function Home() {
-  const { status } = await api.health.getHealth.query();
+export default function Page() {
   return (
-    <h1>Status: {status}</h1>
+    <div>
+      <HomeAuthPanel />
+    </div>
   );
 }

@@ -6,9 +6,30 @@ import {
   type TRPCLink,
 } from "@repo/trpc/client";
 import type { ServerRouter } from "@repo/trpc/client";
-import { env } from "~/env.js";
 
-// ─── Transport link factory (unchanged) ─────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const GUEST_PATHS = [
+  "/login",
+  "/signup",
+  "/verify-email",
+  "/forgot-password",
+  "/reset-password",
+  "/resend-verification",
+];
+
+function redirectToLogin() {
+  if (typeof window === "undefined") return;
+  const { pathname, search } = window.location;
+  const isGuestPage = GUEST_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
+  );
+  if (isGuestPage) return;
+  const redirect = encodeURIComponent(pathname + search);
+  window.location.assign(`/login?redirect=${redirect}`);
+}
+
+// ─── Transport link factory ───────────────────────────────────────────────────
 
 interface CreateTRPCHttpBatchClientClientOpts {
   enableStreaming?: boolean;
@@ -17,7 +38,7 @@ interface CreateTRPCHttpBatchClientClientOpts {
 export const createTRPCHttpBatchClientClient = (opts?: CreateTRPCHttpBatchClientClientOpts) => {
   const c = opts?.enableStreaming ? httpBatchStreamLink : httpLink;
   return c({
-    url: env.NEXT_PUBLIC_API_URL ?? "/trpc",
+    url: "/trpc",
     fetch(url, options) {
       return fetch(url, {
         ...options,
@@ -37,7 +58,7 @@ async function getNewAccessToken(): Promise<boolean> {
 
   refreshTokenPromise = (async () => {
     try {
-      const response = await fetch(`${env.NEXT_PUBLIC_API_URL}/auth/refresh`, {
+      const response = await fetch("/auth/refresh", {
         method: "POST",
         credentials: "include", // cookies sent automatically
       });
@@ -77,7 +98,10 @@ export const authRetryLink = (): TRPCLink<ServerRouter> => {
 
             getNewAccessToken().then((success) => {
               if (!success) {
-                window.location.href = "/login";
+                // getMe is optional on public pages — don't force redirect
+                if (op.path !== "auth.getMe") {
+                  redirectToLogin();
+                }
                 observer.error(err);
                 return;
               }

@@ -1,5 +1,5 @@
 import { Logo } from "~/components/logo";
-import { ResendVerificationForm } from "~/components/resend-verification-form";
+import { ResendVerificationForm } from "~/components/auth/resend-verification-form";
 
 export default function ResendVerificationPage() {
   return (

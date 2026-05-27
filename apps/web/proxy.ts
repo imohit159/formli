@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// Routes that bypass proxy entirely — no auth needed
-const PUBLIC_PATHS = [
-  "/",
+// Auth pages — public for guests, redirect to dashboard when logged in
+const GUEST_ONLY_PATHS = [
   "/login",
   "/signup",
   "/verify-email",
@@ -11,9 +10,24 @@ const PUBLIC_PATHS = [
   "/resend-verification",
 ];
 
-function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some(
+function matchesPath(pathname: string, paths: string[]): boolean {
+  return paths.some(
     (p) => pathname === p || pathname.startsWith(p + "/"),
+  );
+}
+
+function isGuestOnlyPath(pathname: string): boolean {
+  return matchesPath(pathname, GUEST_ONLY_PATHS);
+}
+
+function isPublicPath(pathname: string): boolean {
+  return pathname === "/" || isGuestOnlyPath(pathname);
+}
+
+function hasAuthCookies(request: NextRequest): boolean {
+  return (
+    !!request.cookies.get("access_token")?.value ||
+    !!request.cookies.get("refresh_token")?.value
   );
 }
 
@@ -26,7 +40,8 @@ async function refreshServerSide(request: NextRequest): Promise<Response | null>
   const cookieHeader = request.headers.get("cookie") ?? "";
 
   try {
-    const response = await fetch(`${apiUrl}/auth/refresh`, {
+    const apiOrigin = apiUrl.replace(/\/trpc\/?$/, "");
+    const response = await fetch(`${apiOrigin}/auth/refresh`, {
       method: "POST",
       headers: { Cookie: cookieHeader },
     });
@@ -40,6 +55,9 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (isPublicPath(pathname)) {
+    if (isGuestOnlyPath(pathname) && hasAuthCookies(request)) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
     return NextResponse.next();
   }
 

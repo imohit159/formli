@@ -52,8 +52,6 @@ const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
   date: "Date",
   rating: "Rating",
   yes_no: "Yes / No",
-  select: "Select",
-  multiple_choice: "Multiple choice",
   ranking: "Ranking",
 };
 

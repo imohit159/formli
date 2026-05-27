@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Logo } from "~/components/logo";
-import { ResetPasswordForm } from "~/components/reset-password-form";
+import { ResetPasswordForm } from "~/components/auth/reset-password-form";
 
 export default function ResetPasswordPage() {
   return (

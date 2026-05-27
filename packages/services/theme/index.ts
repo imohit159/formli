@@ -32,7 +32,7 @@ type DbExecutor = Pick<typeof db, "select" | "insert" | "update" | "delete">;
       type: theme.type,
       userId: theme.userId,
       name: theme.name,
-      category: theme.category,
+      category: theme.category ?? "minimal",
       bgColor: theme.bgColor,
       primaryColor: theme.primaryColor,
       textColor: theme.textColor,
