@@ -1,4 +1,4 @@
-import { NavUser } from "~/components/nav-user"
+import { NavUser } from "~/components/dashboard/nav-user"
 import { Separator } from "~/components/ui/separator"
 import { SidebarTrigger } from "~/components/ui/sidebar"
 

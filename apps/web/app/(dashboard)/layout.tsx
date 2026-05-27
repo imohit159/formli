@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react"
 
-import { AppSidebar } from "~/components/app-sidebar"
-import { SiteHeader } from "~/components/site-header"
+import { AppSidebar } from "~/components/dashboard/app-sidebar"
+import { SiteHeader } from "~/components/dashboard/site-header"
 import {
   SidebarInset,
   SidebarProvider,
@@ -14,7 +14,7 @@ export default function DashboardLayout({
     <SidebarProvider
       style={
         {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
+          "--sidebar-width": "calc(var(--spacing) * 52)",
           "--header-height": "calc(var(--spacing) * 12)",
         } as CSSProperties
       }

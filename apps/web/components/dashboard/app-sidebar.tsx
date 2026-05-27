@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { NavMain } from "~/components/nav-main"
+import { NavMain } from "~/components/dashboard/nav-main"
 import {
   Sidebar,
   SidebarContent,
@@ -10,7 +10,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "~/components/ui/sidebar"
-import { Logo } from "./logo";
+import { Logo } from "../logo";
 
 import { NAV_MAIN } from "~/constants"
 
